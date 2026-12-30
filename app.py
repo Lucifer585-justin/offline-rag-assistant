@@ -41,6 +41,7 @@ from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
 from citation_review import annotate, check_citation
+from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explanation as count_explanation
 from detail_evidence import DETAILS, check_targets, read_detail
 from answer_review import locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
@@ -534,7 +535,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
             if not reading and not gate.blocked and not resolved:
-                reading = (read_detail(question, hits, _eng.page_text) or
+                reading = (read_count(question, hits, _eng.page_text) or
+                           read_detail(question, hits, _eng.page_text) or
                            read_field(question, hits) or read_fact(question, hits))
             if reading and reading.gap:
                 gate = Decision("insufficient", "relation_gap", reading.gap)
@@ -705,6 +707,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                 if reading and direct and len(checks) == 1:
                     checks[0]["locations"] = reading.locations
                     checks[0]["relation"] = reading.field
+                    if reading.field == COUNT_FIELD:
+                        checks[0].update(detail=True, reason=count_explanation(answer))
                     if reading.field in DETAILS:
                         checks[0].update(detail=True, reason="按所问字段取值，核对原句中的称谓、单位及限定")
                     if reading.field == "修订条件":
@@ -714,6 +718,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                     annotate(checks, audit)
                     if finished:
                         check_targets(question, checks, hits, _eng.page_text)
+                        check_count(question, checks, hits, _eng.page_text)
                 event = {"checks": checks}
                 if metrics and "[后端错误]" not in answer:
                     event["metrics"] = metrics
