@@ -50,7 +50,11 @@ def sample(path, split):
         start, count = 270, 20
     if split == "verify":
         start, count = 350, 20
-    negatives = {"verify": 10, "dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
+    if split == "efficiency":
+        start, count = 450, 20
+    if split == "window":
+        start, count = 530, 20
+    negatives = {"window": 10, "efficiency": 10, "verify": 10, "dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
     docs, items = {}, []
     for i, (body, qs, title) in enumerate(pool[start:start+count], start):
         name = f"cmrc-{i:03}.txt"
@@ -63,7 +67,7 @@ def sample(path, split):
         for qid, q, key in qs:
             items.append((qid, q, name, key))
     # Negative controls use completely withheld articles. Check literal absence too.
-    offset = {"verify":390, "dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
+    offset = {"window":550, "efficiency":490, "verify":390, "dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
     for body, qs, _ in pool[offset:offset+40]:
         qid, q, key = qs[0]
         if all(key not in v for v in docs.values()):
@@ -162,7 +166,7 @@ def reading_controls():
 
 
 def run(args):
-    from answer_diagnostics import diagnose
+    from answer_diagnostics import boundary_review, diagnose
     root = args.root.resolve()
     sys.path[:0] = [str(root), str(root/"scripts")]
     from eval_answers import Config, create_app, ask, score, load_set, EVAL
@@ -224,8 +228,12 @@ def run(args):
                 with get(req, *a, **kw) as response:
                     def stream():
                         for raw in response:
+                            if "first_ms" not in timings and raw.strip() and json.loads(raw).get("message", {}).get("content"):
+                                timings["first_ms"] = round((time.perf_counter()-started)*1000, 2)
                             if b'"done":true' in raw.replace(b" ", b""):
                                 last = json.loads(raw)
+                                for name in ("prompt_eval_count", "eval_count", "eval_duration", "prompt_eval_duration"):
+                                    timings[name] = last.get(name)
                                 timings["load_ms"] = round(last.get("load_duration", 0) / 1e6, 2)
                             yield raw
                     yield stream()
@@ -242,12 +250,18 @@ def run(args):
         manifest = dict(split=args.split, corpus=corpus_id(engine._rows),
                         questions=digest(json.dumps([items,keys],sort_keys=True).encode()),
                         model=cfg.model, embed=cfg.embed_model, seed=700, top_k=cfg.top_k)
+        mode = getattr(args, "resource_mode", None)
+        if mode:
+            if root != ROOT:
+                raise ValueError("显式指定上下文模式需使用当前版本")
+            manifest["resource_mode"] = mode
         with args.out.open("x",encoding="utf8") as f, patch("urllib.request.urlopen", seeded):
             print(json.dumps(manifest),file=f,flush=True)
             for it in items:
                 timings.clear()
+                started = time.perf_counter()
                 with patch.object(engine, "search", timed_search):
-                    row = ask(app,it)
+                    row = ask(app, it, resource_mode=mode) if mode else ask(app, it)
                 if "search_ms" not in timings:
                     raise RuntimeError("检索未完成")
                 if getattr(args,"repeat",False):
@@ -263,15 +277,18 @@ def run(args):
                     answer = canonical(r["answer"]).replace(",", "").replace("*", "")
                     r["normalized_ok"] = r["ok"] if r["negative"] else not r["refusal"] and key in answer
                 r["diagnostics"] = diagnose(r)
+                if boundary_review(it, r, pages):
+                    r["diagnostics"].append("boundary_review")
                 print(json.dumps(r,ensure_ascii=False),file=f,flush=True)
         print(args.split,len(items),manifest["corpus"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit","reading","verify"])
+    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit","reading","verify","efficiency","window"])
     parser.add_argument("source",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--root",type=Path,default=ROOT)
+    parser.add_argument("--resource-mode", choices=["auto","compact","off"], help="只对当前版本显式指定上下文模式")
     parser.add_argument("--repeat", action="store_true", help="另测一次相同检索，不重复生成")
     run(parser.parse_args())

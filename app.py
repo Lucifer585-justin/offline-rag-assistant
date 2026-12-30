@@ -35,6 +35,7 @@ from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from config import Config
+from resource_policy import MODES, coalesce, context_plan
 from evidence_gate import Decision, assess
 from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
@@ -172,7 +173,7 @@ def build_messages(cfg: Config, history: list[dict], hits: list[dict], question:
         "question_tokens": q_tokens, "system_tokens": sys_tokens,
         "context_tokens": ctx_tokens, "history_tokens": hist_tokens,
         "history_kept": len(kept) // 2, "history_dropped": dropped,
-        "total_tokens": sys_tokens + ctx_tokens + hist_tokens + q_tokens,
+        "total_tokens": sys_tokens + hist_tokens + est_tokens(prompt_question),
         "budget": budget,
     }
     return messages, hits, meta
@@ -430,6 +431,9 @@ def create_app(cfg: Config | None = None) -> Flask:
         data = request.get_json(silent=True) or {}
         if not isinstance(data, dict) or not isinstance(data.get("rerank", cfg.rerank), bool):
             return jsonify(ok=False, error="重排序开关必须是布尔值"), 400
+        mode = data.get("resource_mode", "auto")
+        if mode not in MODES:
+            return jsonify(ok=False, error="无效的上下文模式"), 400
         rank_trace = {}
         question = (data.get("message") or "").strip()
         if not question:
@@ -520,6 +524,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                     gate = Decision("insufficient", "relation_gap", reading.gap)
                 else:
                     direct = reading.answer
+        if rank_trace.get("support") == "sentence" and not gate.blocked and not (reading and reading.answer):
+            gate = Decision("insufficient", "relation_gap", "短文中没有可直接引用的唯一原句")
         if gate.reason == "scope_gap" and gate.detail.startswith("相同条件"):
             reading = scoped_conflict(question, hits)
         meta["relation"] = reading.field if reading else ""
@@ -558,11 +564,33 @@ def create_app(cfg: Config | None = None) -> Flask:
             return with_sid(Response(answer, mimetype="text/plain; charset=utf-8",
                                      headers=headers), sid, is_new)
 
+        # Preserve the exact evidence set and history already admitted by the gate.
+        # Rebuild labels and offsets together, never append text outside those ranges.
+        metrics = {}
+        window = cfg.num_ctx
+        if hits and not direct:
+            saved = joined = prompt_saved = 0
+            if mode != "off" and not parts:
+                merged = coalesce(_eng, hits)
+                if len(merged) < len(hits):
+                    new_messages, used, details = build_messages(cfg, messages[1:-1], merged, question)
+                    if (len(used) == len(merged) and new_messages[1:-1] == messages[1:-1]
+                            and details["total_tokens"] < meta["total_tokens"]):
+                        joined = len(hits) - len(used)
+                        prompt_saved = meta["total_tokens"] - details["total_tokens"]
+                        saved = sum(len(h["text"]) for h in hits) - sum(len(h["text"]) for h in used)
+                        details["history_dropped"] = meta["history_dropped"]
+                        meta.update(details)
+                        messages, hits = new_messages, used
+            window, reason = context_plan(cfg, messages, mode)
+            meta["resources"] = dict(mode=mode, num_ctx=window, reason=reason, saved_chars=saved,
+                                     merged=joined, estimated_saved_tokens=prompt_saved)
+
         payload = {
             "model": cfg.model,
             "stream": True,
             "messages": messages,
-            "options": {"temperature": 0.1, "num_ctx": cfg.num_ctx},
+            "options": {"temperature": 0.1, "num_ctx": window},
         }
 
         sources = [
@@ -597,9 +625,14 @@ def create_app(cfg: Config | None = None) -> Flask:
                             continue
                         piece = obj.get("message", {}).get("content", "")
                         if piece:
+                            if not parts:
+                                metrics["first_ms"] = round((time.perf_counter()-search_start)*1000)
                             parts.append(piece)
                             yield piece
                         if obj.get("done"):
+                            for key in ("prompt_eval_count", "eval_count"):
+                                if type(obj.get(key)) is int:
+                                    metrics[key] = obj[key]
                             break
             except urllib.error.URLError as exc:
                 msg = f"\n[后端错误] 连不上 Ollama（{cfg.ollama_base}）：{exc.reason}"
@@ -636,7 +669,10 @@ def create_app(cfg: Config | None = None) -> Flask:
                     checks[0]["locations"] = reading.locations
                 else:
                     locate(checks, hits)
-                yield json.dumps({"checks": checks}) + "\n"
+                event = {"checks": checks}
+                if metrics and "[后端错误]" not in answer:
+                    event["metrics"] = metrics
+                yield json.dumps(event) + "\n"
             return with_sid(Response(reviewed(), mimetype="application/x-ndjson",
                                      headers=headers), sid, is_new)
         return with_sid(Response(generate(), mimetype="text/plain; charset=utf-8",

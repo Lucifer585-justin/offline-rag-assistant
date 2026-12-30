@@ -15,17 +15,22 @@ from evidence_eval import canonical, corpus_id
 from app import create_app
 
 
-def ask(app, item):
+def ask(app, item, *, resource_mode=None):
+    body = {"message": item["q"], "rerank": False}
+    if resource_mode is not None:
+        body["resource_mode"] = resource_mode
     started = time.perf_counter()
-    response = app.test_client().post("/api/chat", json={"message": item["q"], "rerank": False})
+    response = app.test_client().post("/api/chat", json=body)
     answer = response.get_data(as_text=True)
     if response.status_code != 200 or "[后端错误]" in answer or not answer.strip():
         raise RuntimeError(f"{item['id']} 请求失败，停止评测")
     refs = json.loads(base64.b64decode(response.headers["X-Sources"]))
     ctx = json.loads(response.headers["X-Ctx"])
+    if resource_mode and ctx.get("resources", {}).get("mode", resource_mode) != resource_mode:
+        raise RuntimeError("上下文模式与请求不一致")
     return dict(id=item["id"], question=item["q"], answer=answer,
                 sources=[{k: r[k] for k in ("source", "page", "start", "end")} for r in refs],
-                state=response.headers["X-Evidence"], table=ctx.get("table_answer", False),
+                resources=ctx.get("resources"), state=response.headers["X-Evidence"], table=ctx.get("table_answer", False),
                 ms=round(1000 * (time.perf_counter() - started)))
 
 
@@ -75,7 +80,7 @@ def panel(row, name):
 
 def render(report):
     current, prior = report["current"], report.get("baseline")
-    data = [("基线", prior), ("V1.0", current)] if prior else [("V1.0", current)]
+    data = [("基线", prior), ("V1.1", current)] if prior else [("V1.1", current)]
     html = ["""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline RAG · 答案复核</title>
 <style>
@@ -86,7 +91,7 @@ section{background:#17364e;color:white}main,section{display:grid;grid-template-c
 main p{white-space:pre-wrap;overflow-wrap:anywhere}main div{padding:12px 14px;background:#f5f8fa;border-radius:10px}
 .ok{color:#086858}.bad{color:#a63e1b}button{color:#194662;background:white;border:1px solid #b9cbd7;border-radius:18px;padding:7px 17px;margin:4px;cursor:pointer}
 button[aria-pressed=true]{background:#146e68;color:white}strong{font-size:22px}nav{position:sticky;top:0;background:#f2f5f7;padding:10px 0}
-</style><body><small>OFFLINE RAG ASSISTANT　 /　 V1.0</small><h1>公开文档 · 逐题答案复核</h1>""",
+</style><body><small>OFFLINE RAG ASSISTANT　 /　 V1.1</small><h1>公开文档 · 逐题答案复核</h1>""",
             f'<p>{escape(report["model"])}　·　8 份英文 PDF　·　中文提问　·　每题独立会话　·　重排关闭</p><section>']
     for label, rows in data:
         s = summary(rows)
@@ -112,7 +117,7 @@ button[aria-pressed=true]{background:#146e68;color:white}strong{font-size:22px}n
                     f'<h3>{escape(r["question"])}</h3><main>')
         if prior:
             html.append(panel(prior[i], "基线"))
-        html.append(panel(r, "V1.0") + "</main></article>")
+        html.append(panel(r, "V1.1") + "</main></article>")
     html.append("""<script>
 for (const b of document.querySelectorAll('button')) b.onclick=()=>{
  for(const btn of document.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn===b);

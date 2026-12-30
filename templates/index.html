@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V1.0 · 本地知识库助手</title>
+<title>Offline RAG Assistant V1.1 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.0</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.1</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -135,10 +135,19 @@
     <div id="log" class="flex-1 overflow-y-auto px-4 py-5 space-y-4"></div>
 
     <footer class="border-t border-line bg-ink-800/80 backdrop-blur p-3">
-      <label class="flex items-center gap-2 max-w-3xl mx-auto text-xs text-slate-400 mb-2">
+      <div class="flex flex-wrap items-center gap-2 max-w-3xl mx-auto text-xs text-slate-400 mb-2">
+        <label for="resourceMode">上下文</label>
+        <select id="resourceMode" class="bg-ink-700 text-slate-300 rounded px-2 py-1 border border-line" title="节省显存模式仅在已验证的模型上缩短窗口。切换窗口可能重新加载模型。">
+          <option value="auto">自动合并同页片段</option>
+          <option value="compact">节省显存 · 短问答优先 4096</option>
+          <option value="off">原始片段</option>
+        </select>
+        <span id="modeHint" class="text-amber-300" role="status" hidden>仅建议显存紧张且连续短问时使用。长问题或较长历史会切回原窗口，切换可能耗时数秒。</span>
+        <label class="flex items-center gap-2">
         <input id="rerank" type="checkbox" {% if rerank_default %}checked{% endif %}>
         本地重排序 · 用 CPU 复核候选片段，首次加载较慢
-      </label>
+        </label>
+      </div>
       <div class="flex items-end gap-2 max-w-3xl mx-auto">
         <textarea id="q" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"
                   class="flex-1 resize-none bg-ink-700 border border-line rounded-xl px-3.5 py-2.5 text-sm
@@ -148,7 +157,7 @@
                        disabled:cursor-not-allowed text-sm font-medium transition">发送</button>
       </div>
       <div class="text-[10px] text-center text-slate-600 mt-2">
-        全部推理在本机完成 · 上下文 {{ num_ctx }} token · 数据不出这台电脑
+        全部推理在本机完成 · 上下文上限 {{ num_ctx }} token · 数据不出这台电脑
       </div>
     </footer>
   </main>
@@ -490,7 +499,7 @@ async function send() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text, review: true, rerank: document.getElementById('rerank').checked })
+      body: JSON.stringify({ message: text, review: true, resource_mode: document.getElementById('resourceMode').value, rerank: document.getElementById('rerank').checked })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
@@ -508,7 +517,7 @@ async function send() {
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
-    let full = '', lastPaint = 0, pending = '', checks = [], comparison = [];
+    let full = '', lastPaint = 0, pending = '', checks = [], comparison = [], metrics = {};
     const reviewed = (res.headers.get('Content-Type') || '').includes('application/x-ndjson');
 
     while (true) {
@@ -523,6 +532,7 @@ async function send() {
           const event = JSON.parse(line);
           full += event.delta || '';
           if (event.checks) checks = event.checks;
+          if (event.metrics) metrics = event.metrics;
           if (event.comparison) comparison = event.comparison;
         }
       } else full += chunk;
@@ -545,11 +555,18 @@ async function send() {
       fallback: '重排不可用，已使用原排序 · ',
       skipped: '本次未执行重排 · '
     };
-    const support = {title: '文件名与正文匹配 · ', subject: '主体与字段匹配 · '};
+    const support = {title: '文件名与正文匹配 · ', subject: '主体与字段匹配 · ', sentence: '短文复核 · '};
     const elapsed = Number.isFinite(ctx.search_ms) ? '检索 ' + Math.round(ctx.search_ms) + ' ms · ' : '';
     const scopeLabel = {length: '里程范围', region: '地区称谓', price: '型号、年份与价格类别'};
     const scope = scopeLabel[ctx.scope] ? scopeLabel[ctx.scope] + (evidence === 'insufficient' ? '未确认 · ' : '已匹配 · ') : '';
-    const prefix = (ctx.relation ? ctx.relation + '原句核对 · ' : '') + scope + elapsed + (rank.cache_hit ? '复用查询向量 · ' : '') + (support[rank.support] || '') +
+    const plan = ctx.resources;
+    const cost = plan ? ('请求窗口 ' + plan.num_ctx + ' · ' +
+      ({length:'保留长上下文 · ', model:'模型沿用原窗口 · '}[plan.reason] || '') +
+      (plan.merged ? '合并后估省 ' + plan.estimated_saved_tokens + ' token · ' : '') +
+      (plan.saved_chars ? '去重 ' + plan.saved_chars + ' 字符 · ' : '') +
+      (Number.isFinite(metrics.first_ms) ? '首字 ' + metrics.first_ms + ' ms · ' : '') +
+      (Number.isFinite(metrics.eval_count) ? '生成 ' + metrics.eval_count + ' token · ' : '')) : '';
+    const prefix = cost + (ctx.relation ? ctx.relation + '原句核对 · ' : '') + scope + elapsed + (rank.cache_hit ? '复用查询向量 · ' : '') + (support[rank.support] || '') +
       (ctx.byline ? '署名提取 · ' : '') + (ctx.contract_answer ? '条款取值 · ' : '') + (ctx.table_answer ? '表格取值 · ' : '') + (ctx.bilingual ? '中英检索 · ' : '') +
       (ctx.part_count > 1 ? ctx.part_count + ' 个子问题 · ' : '') + (status[rank.state] || '');
     if (evidence === 'insufficient' || full.startsWith('知识库中未找到相关内容')) {
@@ -576,6 +593,12 @@ async function send() {
   }
 }
 
+const resourcePicker = document.getElementById('resourceMode');
+function showModeHint() {
+  document.getElementById('modeHint').hidden = resourcePicker.value !== 'compact';
+}
+resourcePicker.addEventListener('change', showModeHint);
+showModeHint();
 sendBtn.onclick = send;
 inputEl.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }

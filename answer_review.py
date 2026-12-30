@@ -79,8 +79,7 @@ _PRODUCT = re.compile(r"(?:也)?是(?:制造|制作|生产)(?P<value>[一-鿿A-Z
 _CAUTION = re.compile(r"不|未知|不详|无记载|未确定|未必|否认|禁止|有误|错误|误称|传言|据说|并非|可能|曾经|仅限|除外|但|尚未|取消|争议|所谓|疑似|没有|并无|其实|辟谣|不能")
 
 
-def read_field(question, hits):
-    """Bind subject and requested relation in a single complete declarative sentence."""
+def field_query(question):
     q = re.sub(r"^请问[，,]?", "", question.strip()).rstrip("？?。")
     alias = _ALIAS.fullmatch(q)
     match = alias or _MATERIAL.fullmatch(q)
@@ -89,6 +88,15 @@ def read_field(question, hits):
     subject = match["subject"]
     if re.search(r"和|以及|还是|是否|分别|哪些|什么|它们|这种|该产品", subject):
         return None
+    return subject, bool(alias)
+
+
+def read_field(question, hits):
+    """Bind subject and requested relation in a single complete declarative sentence."""
+    spec = field_query(question)
+    if not spec:
+        return None
+    subject, alias = spec
     field = "俗名" if alias else "重要材料"
     pattern = _NAMES if alias else _PRODUCT
     matches, uncertain = {}, []

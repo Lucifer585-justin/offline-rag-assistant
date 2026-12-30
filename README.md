@@ -1,6 +1,43 @@
-# Offline RAG Assistant V1.0
+# Offline RAG Assistant V1.1
 
 面向个人电脑的离线文档问答工具。支持 PDF、Markdown 和纯文本。模型、文档和索引保存在本机。Windows 上可在启动 Ollama 后运行 start-local.cmd，访问 http://127.0.0.1:5030 。默认使用 bge-m3 和 qwen2.5-coder:7b。
+
+### V1.1 上下文与显存
+
+日常使用建议保留 **自动合并同页片段**。升级后重启本地服务并刷新网页即可，沿用已有知识库和依赖。
+
+| 对话页“上下文”选项 | 接口值 | 作用 |
+| --- | --- | --- |
+| 自动合并同页片段 | `auto` | 默认。按原排序合并相邻或重叠的同页证据，沿用配置的窗口 |
+| 原始片段 | `off` | 保留原分段和窗口，便于对照 |
+| 节省显存 | `compact` | 合并后对符合条件的短请求使用 4096。只建议显存紧张且连续短问时开启 |
+
+[合并规则](resource_policy.py)在证据检查后执行。逐字核对原页和位置，跳过存在间隔、顺序颠倒、子问题、特定辅助标记或表格分隔符的情况。只有保留已选证据、保留相同历史且估算输入更短时才使用结果。来源编号与页内范围同步更新。节省显存仅对配置窗口大于 4096 的 qwen2.5-coder:7b 启用。按 UTF-8 字节和消息开销保守估计整段输入，包含历史，并至少预留 1200 个输出 token。长请求或其他模型沿用原窗口。窗口变化可能触发模型重新加载。
+
+- `POST /api/chat` 新增可选参数 `resource_mode`。使用检索片段生成时，`X-Ctx.resources` 提供模式、请求窗口、选择原因、合并数、去重字符数和估算减少的输入量。直接摘录和拒答可无该字段。修正 `total_tokens` 重复计入上下文的问题。
+- `review=true` 时，NDJSON 末行可附带 `metrics` 中的首字毫秒数、Ollama 预填与生成 token 数。普通文本客户端不需要改动。
+- 小库的短页如果存在明确的俗名或重要材料原句，在满足向量阈值和主体唯一等条件时可以复核原句，减少误拒。评测新增片段边界和姓名分隔符复核提示，保留旧评分。
+
+#### V1.0 同机复跑 → V1.1 默认模式
+
+| 题集 | 可答 / 无答案 | 返回标注 | 要点 | 引用覆盖 | 联合 | 误拒 | 正确拒答 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| window 新文档 | 40 / 10 | 39→39 | 32→32 | 37→37 | 30→30 | 1→1 | 10→10 |
+| efficiency 开发 | 40 / 10 | 39→40 | 34→34 | 38→40 | 32→34 | 0→0 | 10→10 |
+| verify 回归 | 40 / 10 | 39→39 | 36→36 | 39→39 | 35→35 | 0→0 | 10→10 |
+| reading 短文开发 | 6 / 6 | 5→6 | 5→6 | 5→6 | 5→6 | 1→0 | 6→6 |
+| regression 英文 PDF | 28 / 12 | 28→28 | 28→28 | 25→25 | 25→25 | 0→0 | 12→12 |
+
+共 202 对。联合要求答案要点与正文引用同时通过。冻结后首次评测的 window 组来自 CMRC 2018 开发集筛选排序后第 530 至 549 项（从零计），另从未入库文章抽取 10 道题。新文档成绩持平。其余组参加过开发或分析。20 道题触发合并，预填 token 中位数 890→862，整轮用时中位数 554.5→549.5 ms。此次真实文档主要省去重复的来源标签，尚无整体加速的证据。
+
+在 RTX 5060 Laptop 8 GB 和本机 Ollama 上，固定重叠片段的 35 轮对照中，窗口 8192→4096，模型驻留显存估计 4555.3→4432.3 MiB。每次切换首轮约 5.6 秒。另将 window 同一批 50 题按原始、节省、自动顺序各跑一次，累计请求耗时分别为 20.65、101.14、21.90 秒。节省模式在组内切换 13 次。三种模式联合均为 30/40，正确拒答均为 10/10。复跑不增加独立样本数。耗时受硬件、缓存和负载影响。
+
+复现需要本地 Ollama、上述模型与 bge-m3。第一条使用合成检索结果和真实模型生成。其余命令读取原版 cmrc2018_dev.json，脚本会校验文件指纹。每次使用新的输出文件名。
+
+    python -X utf8 -B scripts/eval_resources.py cost.jsonl
+    python -X utf8 -B scripts/eval_holdout.py window cmrc2018_dev.json window-off.jsonl --repeat --resource-mode off
+    python -X utf8 -B scripts/eval_holdout.py window cmrc2018_dev.json window-compact.jsonl --repeat --resource-mode compact
+    python -X utf8 -B scripts/eval_holdout.py window cmrc2018_dev.json window-auto.jsonl --repeat --resource-mode auto
 
 ### V1.0 引用与答案复核
 
@@ -516,12 +553,14 @@ ollama ps                                                             # 100% GPU
 | `POST` | `/api/kb/switch` | `{"name":"os-course"}` 切换当前库（写 Cookie） |
 | `GET` | `/api/health` | Ollama 连通性 |
 
-`X-Ctx` 示例（演示时按 F12 可直接展示上下文预算）：
+`X-Ctx` 示例。`system_tokens` 已含 `context_tokens`，`total_tokens` 还包括历史及带引用要求的完整提问，均为估算值。
 
 ```json
 {"question_tokens":12,"system_tokens":1286,"context_tokens":994,
  "history_tokens":214,"history_kept":3,"history_dropped":0,
- "total_tokens":2506,"budget":6992}
+ "total_tokens":1594,"budget":6992,
+ "resources":{"mode":"auto","num_ctx":8192,"reason":"configured",
+              "merged":1,"saved_chars":0,"estimated_saved_tokens":22}}
 ```
 
 ---

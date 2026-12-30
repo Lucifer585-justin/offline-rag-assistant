@@ -36,6 +36,7 @@ import numpy as np
 from bm25 import BM25, rrf_fuse
 from retrieval_plan import retrieve_parts, split_question
 from neural_rank import DEPTH, rescore
+from answer_review import field_query, read_field
 from cross_language import EnglishIndex, bilingual_search
 from config import Config
 from focused_evidence import focus, single_supported, title_candidate, explicit_author
@@ -497,6 +498,25 @@ class RAGEngine:
         if not hits:
             return [], best
 
+        def short_field():
+            # A semantic leader can lose the RRF margin test to a keyword distractor.
+            spec = field_query(query) if self.cfg.evidence_gate and min_score is None else None
+            if not spec or best < thr or len(rows) > 512:
+                return [], best
+            i = v_idx[0]
+            row = rows[i]
+            t = row["text"]
+            if (len(t) > 240 or spec[0] not in t or row.get("char_start") != 0
+                    or row.get("char_end") != len(t) or sum(spec[0] in r["text"] for r in rows) != 1
+                    or self.page_text(row["source"], row["page"]) != t):
+                return [], best
+            reading = read_field(query, [row])
+            if not reading or not reading.locations:
+                return [], best
+            trace["support"] = "sentence"
+            return [dict(row, score=round(best, 4), bm25=round(float(bm_scores[i]), 3),
+                         rrf=round(fused.get(i, 0.), 5), kw=False, support="sentence")], best
+
         # 单 hit 时算不出区分度，改用"擦线 + 关键词也不强"作为噪声判据。
         # 反例：问"pandas 数据清洗"，只有一段擦到 0.4506，BM25 几乎为 0。
         if len(hits) == 1:
@@ -512,7 +532,7 @@ class RAGEngine:
                         return hits, best
                 log.info("单段擦线且无关键词命中，判为噪声：score=%.3f bm25=%.2f",
                          h["score"], h["bm25"])
-                return [], best
+                return short_field()
 
         # 多 hit 时看区分度：分数扁平且关键词也不强 = 没有真正匹配。
         # 注意：只有"来自不同页/不同文档"的命中才参与判定 ——
@@ -523,7 +543,7 @@ class RAGEngine:
             margin = hits[0]["score"] - hits[-1]["score"]
             if margin < self.cfg.min_margin and hits[0]["score"] < 0.62 and not hits[0]["kw"]:
                 log.info("检索区分度不足，判为噪声：margin=%.4f best=%.3f", margin, hits[0]["score"])
-                return [], best
+                return short_field()
 
         # Keep V0.4 admission and margin decisions independent of cross-encoder logits.
         if use_rank and 1 < len(hits) + len(extras) and top_k <= DEPTH:

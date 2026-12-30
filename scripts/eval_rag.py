@@ -1,4 +1,4 @@
-"""V1.0 evidence checks, live retrieval or deterministic replay."""
+"""V1.1 evidence checks, live retrieval or deterministic replay."""
 from __future__ import annotations
 
 import argparse
@@ -181,7 +181,7 @@ def main():
         if scores:
             print("回答要点平均覆盖", pct(statistics.mean(scores.values())))
     s = report["summary"]
-    print(f"V1.0 | {report['mode']} | {dataset['split']} | {s['questions']} 题 | {report['chunks']} 块 | K={k}")
+    print(f"V1.1 | {report['mode']} | {dataset['split']} | {s['questions']} 题 | {report['chunks']} 块 | K={k}")
     print(f"正题有返回 {s['returned_positive']}/{s['positive']}   负题拦截 {s['rejected_negative']}/{s['negative']}")
     for label, group in [("总计", s), *report["by_kind"].items()]:
         print(f"{label:8} n={group['questions']}  Hit {pct(group['hit_at_k'])}  "
