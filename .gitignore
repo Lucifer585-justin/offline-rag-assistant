@@ -50,6 +50,9 @@ installer/
 .env
 .env.local
 
+# ---- 本地开发记录（只留本机）----
+开发记忆/
+
 # ---- 编辑器 / 系统 ----
 .idea/
 .vscode/

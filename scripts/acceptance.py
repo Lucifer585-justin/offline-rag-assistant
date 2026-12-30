@@ -1,12 +1,20 @@
-"""acceptance.py — 交付前总验收：把每个对外接口和关键不变量都验一遍。"""
+"""acceptance.py — 交付前总验收：把每个对外接口和关键不变量都验一遍。
+
+先启动本地服务，再运行本脚本。默认连 http://127.0.0.1:5000，
+可用环境变量 RAG_BASE 改成别的地址（例如 http://127.0.0.1:5030）。
+/api/source 的文档名取自 /api/documents 的第一条，也可用 RAG_ACCEPT_DOC 指定。
+命中用例默认用示例语料里的问题，可用 RAG_ACCEPT_HIT 换成当前知识库能答的问题。
+"""
 
 import http.cookiejar
 import json
+import os
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
-BASE = "http://127.0.0.1:5000"
+BASE = os.environ.get("RAG_BASE", "http://127.0.0.1:5000")
 ROOT = Path(__file__).resolve().parent.parent
 CJ = http.cookiejar.CookieJar()
 OP = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CJ))
@@ -47,10 +55,12 @@ check("  知识库非空", lambda: (_ for _ in ()).throw(AssertionError("empty")
 check("  阈值参数存在", lambda: f"score={st['min_score']} margin={st['min_margin']}")
 
 check("GET /api/kb/list", lambda: f"{[k['name'] for k in get('/api/kb/list')['kbs']]}")
-check("GET /api/documents", lambda: f"{len(get('/api/documents'))} docs")
+docs = get("/api/documents")
+check("GET /api/documents", lambda: f"{len(docs)} docs")
 check("GET /api/history", lambda: f"{get('/api/history')['turns']} turns")
 
-src = get("/api/source?doc=example-zhiji.txt&page=0&start=0&end=30")
+DOC = os.environ.get("RAG_ACCEPT_DOC") or (docs[0]["source"] if docs else "")
+src = get("/api/source?doc=" + urllib.parse.quote(DOC) + "&page=0&start=0&end=30")
 check("GET /api/source", lambda: f"{len(src['text'])} chars")
 check("  区间合法", lambda: "ok" if 0 <= src["start"] <= src["end"] <= len(src["text"]) else "bad")
 
@@ -58,7 +68,7 @@ check("GET /sw.js", lambda: f"{len(OP.open(BASE + '/sw.js', timeout=10).read())}
 check("GET /static/manifest.json", lambda: f"{get('/static/manifest.json')['short_name']}")
 
 print("\n=== 检索行为 ===")
-HIT = "指令流水线有哪几类冲突？"
+HIT = os.environ.get("RAG_ACCEPT_HIT", "指令流水线有哪几类冲突？")
 MISS = "写一个 python 快速排序"
 
 
