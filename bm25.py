@@ -69,7 +69,7 @@ class BM25:
     def __init__(self, k1: float = 1.5, b: float = 0.75):
         self.k1 = k1
         self.b = b
-        self.doc_tokens: list[list[str]] = []
+        self.postings: dict[str, list[tuple[int, int]]] = {}
         self.doc_len: list[int] = []
         self.avg_len: float = 0.0
         self.df: Counter = Counter()          # 文档频率
@@ -77,14 +77,16 @@ class BM25:
         self._idf_cache: dict[str, float] = {}
 
     def fit(self, docs: list[str]) -> None:
-        self.doc_tokens = [tokenize(d) for d in docs]
-        self.doc_len = [len(t) for t in self.doc_tokens]
-        self.n_docs = len(docs)
-        self.avg_len = (sum(self.doc_len) / self.n_docs) if self.n_docs else 0.0
-        self.df = Counter()
-        for toks in self.doc_tokens:
-            for term in set(toks):
-                self.df[term] += 1
+        self.postings = {}
+        self.doc_len = []
+        for index, doc in enumerate(docs):
+            tokens = tokenize(doc)
+            self.doc_len.append(len(tokens))
+            for term, frequency in Counter(tokens).items():
+                self.postings.setdefault(term, []).append((index, frequency))
+        self.n_docs = len(self.doc_len)
+        self.avg_len = sum(self.doc_len) / self.n_docs if self.n_docs else 0.0
+        self.df = Counter({term: len(entries) for term, entries in self.postings.items()})
         self._idf_cache = {}
 
     def _idf(self, term: str) -> float:
@@ -108,19 +110,13 @@ class BM25:
         if not q_terms:
             return out
 
-        for i, toks in enumerate(self.doc_tokens):
-            if not toks:
-                continue
-            tf = Counter(toks)
-            dl = self.doc_len[i] or 1
-            s = 0.0
-            for term in q_terms:
-                f = tf.get(term)
-                if not f:
-                    continue
+        # Preserve the original order and multiplicity of query terms, including
+        # floating point addition order. Only visit documents containing a term.
+        for term in q_terms:
+            for i, f in self.postings.get(term, ()):
+                dl = self.doc_len[i]
                 denom = f + self.k1 * (1 - self.b + self.b * dl / (self.avg_len or 1))
-                s += self._idf(term) * (f * (self.k1 + 1)) / denom
-            out[i] = s
+                out[i] += self._idf(term) * (f * (self.k1 + 1)) / denom
         return out
 
 

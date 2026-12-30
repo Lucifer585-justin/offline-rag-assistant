@@ -15,6 +15,7 @@ config.py — 全局配置
     RAG_TOP_K            检索条数          默认 3
     RAG_MIN_SCORE        相似度阈值        默认 0.55
     RAG_EVIDENCE_GATE    生成前证据检查    默认开启，设为 0 关闭
+    RAG_QUERY_CACHE      每库缓存查询向量的批次数，0 关闭，默认 64
     RAG_MULTI_QUERY      复合问题拆解检索  默认开启，设为 0 关闭
     RAG_BILINGUAL        中英术语检索      默认开启，设为 0 关闭
     CHUNK_SIZE           切块字数          默认 500
@@ -96,6 +97,7 @@ class Config:
     multi_query: bool = True
     rerank: bool = False
     bilingual: bool = True
+    query_cache: int = 64
     rerank_dir: Path = BASE_DIR / "models" / "bge-reranker-base"
 
     @property
@@ -144,6 +146,7 @@ class Config:
             multi_query=_env_str("RAG_MULTI_QUERY", "1").lower() not in {"0", "off", "false", "no"},
             rerank=_env_str("RAG_RERANK", "0").lower() in {"1", "on", "true", "yes"},
             bilingual=_env_str("RAG_BILINGUAL", "1").lower() not in {"0", "off", "false", "no"},
+            query_cache=max(0, min(256, _env_int("RAG_QUERY_CACHE", 64))),
             rerank_dir=Path(_env_str("RAG_RERANK_DIR", str(root / "models" / "bge-reranker-base"))),
         )
         for d in (cfg.data_dir, cfg.docs_dir, cfg.db_dir, cfg.log_dir):

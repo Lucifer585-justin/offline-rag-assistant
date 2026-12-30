@@ -26,6 +26,7 @@ import json
 import re
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -36,6 +37,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from config import Config
 from evidence_gate import Decision, assess
 from contract_evidence import extract_rights
+from focused_evidence import explicit_author, focus
 from claim_review import review
 from retrieval_plan import split_question
 from table_context import dollars, lookup_cell, with_periods
@@ -456,6 +458,7 @@ def create_app(cfg: Config | None = None) -> Flask:
         query = f"{prev_user[-120:]} {question}" if need_context and not parts else question
 
         hits, best = [], 0.0
+        search_start = time.perf_counter()
         try:
             hits, best = get_engine(current_kb()).search(
                 query, allow_split=bool(parts), rerank=data.get("rerank", cfg.rerank), trace=rank_trace)
@@ -465,6 +468,7 @@ def create_app(cfg: Config | None = None) -> Flask:
             log.exception("检索异常，降级为纯聊天")
 
         # ------------------------------------------------------------------
+        search_ms = round((time.perf_counter() - search_start) * 1000, 2)
         # 防幻觉硬闸门：没检索到 + 不是"元对话"问题 → 模型根本不参与
         #
         # 为什么不能只靠提示词：实测 7B 会把"量子纠缠是什么"归类成"非本课程知识"，
@@ -498,9 +502,16 @@ def create_app(cfg: Config | None = None) -> Flask:
                 re.search('独家|排他|撤销', part) for part in parts)):
             direct = extract_rights(question, hits)
         meta["contract_answer"] = bool(direct and not meta["table_answer"])
+        meta["byline"] = False
+        if not direct and not gate.blocked and len(hits) == 1 and hits[0].get("support") == "title":
+            author = explicit_author(focus(question), hits[0])
+            if author:
+                direct = f"按文件名和开篇署名，作者是{author} [1]。"
+                meta["byline"] = True
         state = "history" if is_meta else gate.state if _eng.ready else "plain"
         meta["evidence"] = state
         meta["rerank"] = rank_trace
+        meta["search_ms"] = search_ms
         meta["part_count"] = len(parts) if not is_meta and _eng.ready else 0
         if gate.blocked and not is_meta and _eng.ready:
             answer = NO_HIT_ANSWER if gate.state == "empty" else gate.answer()
@@ -516,7 +527,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                 "X-Rag": f"miss;best={best:.3f}",
                 "X-Evidence": state,
                 "X-Ctx": json.dumps({"blocked_by": "retrieval_gate" if not hits else "evidence_gate",
-                                     "reason": gate.reason, "part_count": meta["part_count"],
+                                     "search_ms": search_ms, "reason": gate.reason, "part_count": meta["part_count"],
                                      "rerank": rank_trace, "candidates": len(hits)}),
             }
             return with_sid(Response(answer, mimetype="text/plain; charset=utf-8",

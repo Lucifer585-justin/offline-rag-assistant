@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V0.7 · 本地知识库助手</title>
+<title>Offline RAG Assistant V0.8 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V0.7</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V0.8</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -525,7 +525,10 @@ async function send() {
       fallback: '重排不可用，已使用原排序 · ',
       skipped: '本次未执行重排 · '
     };
-    const prefix = (ctx.contract_answer ? '条款取值 · ' : '') + (ctx.table_answer ? '表格取值 · ' : '') + (ctx.bilingual ? '中英检索 · ' : '') +
+    const support = {title: '文件名与正文匹配 · ', subject: '主体与字段匹配 · '};
+    const elapsed = Number.isFinite(ctx.search_ms) ? '检索 ' + Math.round(ctx.search_ms) + ' ms · ' : '';
+    const prefix = elapsed + (rank.cache_hit ? '复用查询向量 · ' : '') + (support[rank.support] || '') +
+      (ctx.byline ? '署名提取 · ' : '') + (ctx.contract_answer ? '条款取值 · ' : '') + (ctx.table_answer ? '表格取值 · ' : '') + (ctx.bilingual ? '中英检索 · ' : '') +
       (ctx.part_count > 1 ? ctx.part_count + ' 个子问题 · ' : '') + (status[rank.state] || '');
     if (evidence === 'insufficient' || full.startsWith('知识库中未找到相关内容')) {
       bubble.classList.add('border-amber-500/40', 'bg-amber-500/5');

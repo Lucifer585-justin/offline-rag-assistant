@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from focused_evidence import focus, supported, mentions_subject
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -80,6 +82,12 @@ def assess(question, hits, enabled=True):
 def _check_one(question, hits):
     q = normalize(question)
     chunks = [normalize(h["text"]) for h in hits]
+    spec = focus(q)
+    if spec:
+        if len(hits) == 1 and hits[0].get("support") and supported(spec, hits[0]):
+            return Decision("candidate", "local_field")
+        if not mentions_subject(spec, chunks):
+            return Decision("insufficient", "subject_missing", "没有找到问题指定的完整主体")
     concepts = bool(_CONCEPT.search(q))
     keys = terms(q)
     identifiers = {v for v in _MODEL.findall(q) if len(v) <= 40 and not _UNIT.fullmatch(v)}
@@ -94,13 +102,23 @@ def _check_one(question, hits):
             year = next(iter(years))
             matching = []
             for t in chunks:
-                if _YEAR.search(t):
+                if identifiers and _YEAR.search(t):
+                    # Keep a leading device ID with its year. Do not take the value
+                    # from another device in the next sentence or a different year.
+                    for clause in re.split(r"[。！？；;]", t):
+                        models = {v for v in _MODEL.findall(clause) if not _UNIT.fullmatch(v)}
+                        if (set(_YEAR.findall(clause)) == {year} and models <= identifiers
+                                and all(_has_id(v, clause) for v in identifiers)):
+                            matching.append(clause)
+                elif _YEAR.search(t):
                     matching.extend(m[0] for m in re.finditer(
                         r"(?<!\d)" + year + r"\s*年.*?(?=" + _YEAR.pattern + r"|$)", t))
                 elif re.search(r"(?<![\d.,])" + year + r"(?!\d)", t):
                     # English releases often print the year after a value, without 年.
                     matching.append(t)
             chunks = matching
+            if not chunks and identifiers:
+                return Decision("insufficient", "period_subject_missing", "未找到同一对象和年份的对应记录")
             if not chunks:
                 return Decision("insufficient", "year_missing", "没有找到指定年份的资料")
         named = {v for v in keys if v.isascii() and v.isalpha() and len(v) >= 4}

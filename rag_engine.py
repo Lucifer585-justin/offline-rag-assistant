@@ -18,6 +18,7 @@ rag_engine.py — 检索增强引擎（混合检索版）
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import hashlib
 import json
 import re
@@ -37,6 +38,7 @@ from retrieval_plan import retrieve_parts, split_question
 from neural_rank import DEPTH, rescore
 from cross_language import EnglishIndex, bilingual_search
 from config import Config
+from focused_evidence import focus, single_supported, title_candidate, explicit_author
 from logger import get_logger
 
 log = get_logger(__name__)
@@ -158,6 +160,8 @@ class RAGEngine:
         self.cfg = cfg
         self.db_path = str(db_path or cfg.kb_path)
         self._lock = threading.RLock()
+        self._queries = OrderedDict()
+        self._generation = 0
         self._matrix: np.ndarray | None = None
         self._rows: list[dict] = []
         self._bm25: BM25 | None = None
@@ -195,6 +199,8 @@ class RAGEngine:
     def reload(self) -> None:
         """载入向量矩阵 + 构建 BM25 索引（两者都常驻内存）。"""
         with self._lock:
+            self._queries.clear()
+            self._generation += 1
             try:
                 with self._conn() as con:
                     rows = con.execute(
@@ -375,6 +381,29 @@ class RAGEngine:
                 "chunks": sum(r["chunks"] for r in results), "skipped": skipped}
 
     # ------------------------------------------------------------------ 检索
+    def _query_vectors(self, texts, trace):
+        """Per-index LRU of query vectors. Never cache hits, prompts, answers or errors."""
+        limit = self.cfg.query_cache
+        if not limit or len(texts) > 8:
+            return self.embed(texts)
+        key = hashlib.sha256(json.dumps([self.cfg.embed_model, texts], ensure_ascii=False).encode()).digest()
+        with self._lock:
+            generation = self._generation
+            if key in self._queries:
+                self._queries.move_to_end(key)
+                trace["cache_hit"] = True
+                return self._queries[key].copy()
+        vectors = self.embed(texts)
+        with self._lock:
+            if (generation == self._generation and self._matrix is not None
+                    and vectors.shape == (len(texts), self._matrix.shape[1])
+                    and np.isfinite(vectors).all() and np.all(np.any(vectors, axis=1))):
+                self._queries[key] = vectors.copy()
+                self._queries.move_to_end(key)
+                while len(self._queries) > limit:
+                    self._queries.popitem(last=False)
+        return vectors
+
     def search(self, query: str, top_k: int | None = None,
                min_score: float | None = None, *, allow_split: bool = True,
                rerank: bool | None = None, trace=None) -> tuple[list[dict], float]:
@@ -396,19 +425,22 @@ class RAGEngine:
             matrix, rows, bm25 = self._matrix, self._rows, self._bm25
             english = self._english
 
+        def encode(texts):
+            return self._query_vectors(texts, trace)
+
         parts = split_question(query) if allow_split and self.cfg.multi_query else []
         if english and self.cfg.bilingual:
-            result = bilingual_search(english, query, parts, self.embed, matrix, rows, bm25,
+            result = bilingual_search(english, query, parts, encode, matrix, rows, bm25,
                                       top_k, thr, self.cfg.bm25_min, folder, trace)
             if result is not None:
                 return result
         if parts:
-            vectors = self.embed([query, *parts])
+            vectors = encode([query, *parts])
             if vectors.shape != (len(parts) + 1, matrix.shape[1]):
                 raise RAGError("子问题向量数量或维度与知识库不一致，请检查向量模型")
             return retrieve_parts(parts, vectors, matrix, rows, bm25, top_k, thr, self.cfg.bm25_min,
                                   folder, trace)
-        q = self.embed([query])[0]
+        q = encode([query])[0]
         if q.shape[0] != matrix.shape[1]:
             raise RAGError(f"问题向量维度 {q.shape[0]} 与库 {matrix.shape[1]} 不一致，请重建知识库")
         q = q / (np.linalg.norm(q) or 1.0)
@@ -447,6 +479,21 @@ class RAGEngine:
             (hits if pos < top_k else extras).append(row)
 
         best = float(vec_scores.max()) if len(vec_scores) else 0.0
+        spec = focus(query) if self.cfg.evidence_gate else None
+        if spec:
+            # Only use metadata if the body itself identifies the requested field.
+            index = title_candidate(spec, rows)
+            if (index is not None and min_score is None and thr <= .55
+                    and ((float(vec_scores[index]) >= max(.35, thr - .20)
+                          and float(vec_scores[index]) >= best - .12)
+                         or explicit_author(spec, rows[index]))
+                    and not any(h["source"] != rows[index]["source"]
+                                and spec[1] in h["text"] for h in hits)):
+                hit = dict(rows[index], score=round(float(vec_scores[index]), 4),
+                           bm25=round(float(bm_scores[index]), 3), kw=False,
+                           rrf=round(fused.get(index, 0.0), 5), support="title")
+                trace["support"] = "title"
+                return [hit], best
         if not hits:
             return [], best
 
@@ -455,6 +502,14 @@ class RAGEngine:
         if len(hits) == 1:
             h = hits[0]
             if h["score"] < thr + 0.05 and not h["kw"]:
+                if spec and min_score is None and ranked[0][0] == v_idx[0] and h["score"] == round(best, 4):
+                    top = v_idx[0]
+                    runner = float(vec_scores[v_idx[1]]) if len(v_idx) > 1 else 0.
+                    if single_supported(spec, h, best, runner, float(bm_scores[top]),
+                                        bm_max, thr, self.cfg.min_margin):
+                        h["support"] = "subject"
+                        trace["support"] = "subject"
+                        return hits, best
                 log.info("单段擦线且无关键词命中，判为噪声：score=%.3f bm25=%.2f",
                          h["score"], h["bm25"])
                 return [], best
