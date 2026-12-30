@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V1.1 · 本地知识库助手</title>
+<title>Offline RAG Assistant V1.2 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.1</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.2</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -264,7 +264,7 @@ function addReview(bubble, checks, sources) {
   summary.className = 'cursor-pointer font-medium ' + (problems ? 'text-amber-300' : 'text-sky-300');
   summary.textContent = '逐句核对 · ' + checks.length + ' 条' +
     (problems ? ' · ' + problems + ' 条需留意' : ' · 展开查看依据');
-  panel.open = problems > 0;
+  panel.open = problems > 0 || checks.some(c => c.relation === '修订条件');
   panel.appendChild(summary);
   for (const c of checks) {
     const row = document.createElement('div');
@@ -290,7 +290,7 @@ function addReview(bubble, checks, sources) {
       if (!src) continue;
       const quote = document.createElement('div');
       quote.className = 'mt-2 border-t border-line pt-2';
-      const label = c.status === 'conflict' ? '对照原句' : c.partial ? '局部相同，需核对前提' : c.alternative ? '仅据原文重答 · 候选' : '相同原句';
+      const label = c.status === 'conflict' ? '对照原句' : c.partial ? '局部相同，需核对前提' : c.alternative ? '仅据原文重答 · 候选' : c.status === 'extracted' ? '依据原句' : '相同原句';
       quote.textContent = label + '　' + loc.text;
       const link = document.createElement('button');
       link.className = 'ml-2 underline text-sky-300';

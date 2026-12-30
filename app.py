@@ -40,7 +40,9 @@ from evidence_gate import Decision, assess
 from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
-from answer_review import locate, read_field, scoped_conflict
+from answer_review import locate, read_field, region_reading, scoped_conflict
+from fact_evidence import read_fact
+from revision_evidence import expand_revision, personal_revision, read_revision
 from retrieval_plan import split_question
 from table_context import dollars, lookup_cell, with_periods
 from cross_language import complete_sentences
@@ -462,6 +464,12 @@ def create_app(cfg: Config | None = None) -> Flask:
         parts = split_question(question) if cfg.multi_query else []
         query = f"{prev_user[-120:]} {question}" if need_context and not parts else question
 
+        resolved = ""
+        if cfg.evidence_gate and not parts:
+            resolved = personal_revision(question) or expand_revision(question, history)
+        if resolved:
+            query = resolved
+
         hits, best = [], 0.0
         search_start = time.perf_counter()
         try:
@@ -497,7 +505,7 @@ def create_app(cfg: Config | None = None) -> Flask:
             hits = complete_sentences(_eng, with_periods(_eng, hits, question))
         messages, hits, meta = build_messages(cfg, history, hits, question, kb_ready=_eng.ready)
         meta["period_labels"] = sum("prompt_text" in h for h in hits)
-        gate = assess(question, hits, cfg.evidence_gate)
+        gate = assess(resolved or question, hits, cfg.evidence_gate)
         direct, conflict = ("", "") if gate.blocked or is_meta or gate.scope else lookup_cell(question, hits)
         if conflict and cfg.evidence_gate:
             gate = Decision("insufficient", "ambiguous_cell", conflict)
@@ -516,14 +524,19 @@ def create_app(cfg: Config | None = None) -> Flask:
             if author:
                 direct = f"按文件名和开篇署名，作者是{author} [1]。"
                 meta["byline"] = True
-        reading = None
-        if cfg.evidence_gate and hits and not parts and not gate.blocked and not direct and not need_context:
-            reading = read_field(question, hits)
-            if reading:
-                if reading.gap:
-                    gate = Decision("insufficient", "relation_gap", reading.gap)
-                else:
-                    direct = reading.answer
+        reading = region_reading(question, hits, direct) if gate.scope == "region" and direct else None
+        if cfg.evidence_gate and hits and not parts and not direct and (resolved or not need_context):
+            # A date can be covered by an explicit interval without appearing literally.
+            if not gate.blocked or gate.reason == "year_missing":
+                reading = read_revision(resolved or question, hits)
+                if reading and reading.answer and gate.reason == "year_missing":
+                    gate = Decision("candidate", "revision_date")
+            if not reading and not gate.blocked and not resolved:
+                reading = read_field(question, hits) or read_fact(question, hits)
+            if reading and reading.gap:
+                gate = Decision("insufficient", "relation_gap", reading.gap)
+            elif reading:
+                direct = reading.answer
         if rank_trace.get("support") == "sentence" and not gate.blocked and not (reading and reading.answer):
             gate = Decision("insufficient", "relation_gap", "短文中没有可直接引用的唯一原句")
         if gate.reason == "scope_gap" and gate.detail.startswith("相同条件"):
@@ -667,6 +680,9 @@ def create_app(cfg: Config | None = None) -> Flask:
                 checks = [] if "[后端错误]" in answer else review(answer, hits, derived=bool(direct))
                 if reading and direct and len(checks) == 1:
                     checks[0]["locations"] = reading.locations
+                    checks[0]["relation"] = reading.field
+                    if reading.field == "修订条件":
+                        checks[0]["reason"] = "按原句核对修订时间、适用对象及例外"
                 else:
                     locate(checks, hits)
                 event = {"checks": checks}

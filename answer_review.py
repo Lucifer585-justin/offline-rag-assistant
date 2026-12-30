@@ -56,6 +56,14 @@ def locate(checks, hits):
     return checks
 
 
+def region_reading(question, hits, answer):
+    from scope_evidence import resolve_scope
+    for loc in sentences(hits):
+        result = resolve_scope(question, [{"text": loc["text"]}])
+        if result and result.answer and result.answer.replace("[1]", f"[{loc['n']}]") == answer:
+            return Reading("地区称谓", answer=answer, locations=(loc,))
+
+
 def scoped_conflict(question, hits):
     from scope_evidence import resolve_scope
     found = {}

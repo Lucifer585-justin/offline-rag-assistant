@@ -70,13 +70,15 @@ def _names(name, place, text):
     prefix = re.escape(place) + ("" if place.endswith("地区") else "(?:地区)?")
     label = re.compile(r"(?:在|于)?" + prefix +
                        r"(?:一般|通常|多)?(?:又|也|被)?(?:称为|称作|叫做|叫作|称|叫)"
-                       r"[「“]?([一-鿿]{1,12})[」”]?(?:\([^)]*\))?")
+                       r"[「“]?([一-鿿]{1,12}(?:、[一-鿿]{1,12}){0,4})[」”]?(?:\([^)]*\))?")
     for item in text[len(name):].strip(",").split(","):
         found = label.fullmatch(item)
         if found:
             if not re.search("不详|未知|没有|有人|一种|之一|或者|等$|为首|的是", found[1]):
                 yield found[1]
-        elif not re.fullmatch(r"(?:(?:亦|又|俗|别)称为?.+|(?:在|于)[一-鿿]{2,10}?(?:多|也|又)?称.+|[一-鿿]{2,8}地区称.+)", item):
+        elif not re.fullmatch(
+                r"(?:也叫|或简称|简称|(?:亦|又|俗|别)称为?|(?:在|于)[一-鿿]{2,10}?(?:多|也|又)?称为?|"
+                r"[一-鿿]{2,8}地区称为?)[一-鿿]{1,12}(?:、[一-鿿]{1,12}){0,4}(?:\([一-鿿]{1,12}\))?", item):
             break
 
 
