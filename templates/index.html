@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V0.9 · 本地知识库助手</title>
+<title>Offline RAG Assistant V1.0 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V0.9</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.0</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -249,12 +249,13 @@ function addReview(bubble, checks, sources) {
   if (!checks.length) return;
   const panel = document.createElement('details');
   panel.className = 'mt-3 border-t border-line pt-2 text-xs text-slate-300';
-  const flagged = c => ['invalid','missing','mismatch'].includes(c.status);
+  const flagged = c => ['invalid','missing','mismatch','conflict'].includes(c.status);
   const problems = checks.filter(flagged).length;
   const summary = document.createElement('summary');
   summary.className = 'cursor-pointer font-medium ' + (problems ? 'text-amber-300' : 'text-sky-300');
   summary.textContent = '逐句核对 · ' + checks.length + ' 条' +
     (problems ? ' · ' + problems + ' 条需留意' : ' · 展开查看依据');
+  panel.open = problems > 0;
   panel.appendChild(summary);
   for (const c of checks) {
     const row = document.createElement('div');
@@ -274,6 +275,20 @@ function addReview(bubble, checks, sources) {
       btn.textContent = '查看原文 [' + n + ']';
       btn.onclick = () => openSource(s);
       row.appendChild(btn);
+    }
+    for (const loc of c.locations || []) {
+      const src = sources[loc.n - 1];
+      if (!src) continue;
+      const quote = document.createElement('div');
+      quote.className = 'mt-2 border-t border-line pt-2';
+      const label = c.status === 'conflict' ? '对照原句' : c.partial ? '局部相同，需核对前提' : c.alternative ? '仅据原文重答 · 候选' : '相同原句';
+      quote.textContent = label + '　' + loc.text;
+      const link = document.createElement('button');
+      link.className = 'ml-2 underline text-sky-300';
+      link.textContent = '定位 [' + loc.n + '] ' + src.source;
+      link.onclick = () => openSource({...src, start:loc.start, end:loc.end, exact:loc.text});
+      quote.appendChild(link);
+      row.appendChild(quote);
     }
     panel.appendChild(row);
   }
@@ -318,11 +333,15 @@ async function openSource(s) {
 
     // 分三段拼：前文 / 命中片段（高亮）/ 后文。全程 textContent，天然无 XSS
     body.textContent = '';
-    body.append(document.createTextNode(d.text.slice(0, d.start)));
+    // Python offsets count code points, JS slice counts UTF-16 code units.
+    const chars = Array.from(d.text);
+    const excerpt = chars.slice(d.start, d.end).join('');
+    if (s.exact && excerpt !== s.exact) throw new Error('原文已变化或位置失效，请重新提问');
+    body.append(document.createTextNode(chars.slice(0, d.start).join('')));
     const mark = document.createElement('mark');
     mark.className = 'bg-sky-500/30 text-sky-100 rounded px-0.5';
-    mark.textContent = d.text.slice(d.start, d.end) || '（原文区间为空，可能是旧索引，请点「重建」）';
-    body.append(mark, document.createTextNode(d.text.slice(d.end)));
+    mark.textContent = excerpt || '（原文区间为空，可能是旧索引，请点「重建」）';
+    body.append(mark, document.createTextNode(chars.slice(d.end).join('')));
     mark.scrollIntoView({ block: 'center' });
   } catch (e) {
     body.textContent = '原文加载失败：' + e.message;
@@ -489,7 +508,7 @@ async function send() {
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
-    let full = '', lastPaint = 0, pending = '', checks = [];
+    let full = '', lastPaint = 0, pending = '', checks = [], comparison = [];
     const reviewed = (res.headers.get('Content-Type') || '').includes('application/x-ndjson');
 
     while (true) {
@@ -504,6 +523,7 @@ async function send() {
           const event = JSON.parse(line);
           full += event.delta || '';
           if (event.checks) checks = event.checks;
+          if (event.comparison) comparison = event.comparison;
         }
       } else full += chunk;
       // 流式渲染节流：每 80ms 重渲染一次，避免每个 token 都跑一遍 marked
@@ -529,14 +549,14 @@ async function send() {
     const elapsed = Number.isFinite(ctx.search_ms) ? '检索 ' + Math.round(ctx.search_ms) + ' ms · ' : '';
     const scopeLabel = {length: '里程范围', region: '地区称谓', price: '型号、年份与价格类别'};
     const scope = scopeLabel[ctx.scope] ? scopeLabel[ctx.scope] + (evidence === 'insufficient' ? '未确认 · ' : '已匹配 · ') : '';
-    const prefix = scope + elapsed + (rank.cache_hit ? '复用查询向量 · ' : '') + (support[rank.support] || '') +
+    const prefix = (ctx.relation ? ctx.relation + '原句核对 · ' : '') + scope + elapsed + (rank.cache_hit ? '复用查询向量 · ' : '') + (support[rank.support] || '') +
       (ctx.byline ? '署名提取 · ' : '') + (ctx.contract_answer ? '条款取值 · ' : '') + (ctx.table_answer ? '表格取值 · ' : '') + (ctx.bilingual ? '中英检索 · ' : '') +
       (ctx.part_count > 1 ? ctx.part_count + ' 个子问题 · ' : '') + (status[rank.state] || '');
     if (evidence === 'insufficient' || full.startsWith('知识库中未找到相关内容')) {
       bubble.classList.add('border-amber-500/40', 'bg-amber-500/5');
     }
     addSources(sources);
-    addReview(bubble, checks, sources);
+    addReview(bubble, checks, comparison.length ? comparison : sources);
     const labels = {
       empty: '未检索到材料 · 未调用生成模型',
       insufficient: '证据不足 · 未调用生成模型',

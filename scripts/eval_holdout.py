@@ -48,7 +48,9 @@ def sample(path, split):
         start, count = 180, 20
     if split == "audit":
         start, count = 270, 20
-    negatives = {"dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
+    if split == "verify":
+        start, count = 350, 20
+    negatives = {"verify": 10, "dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
     docs, items = {}, []
     for i, (body, qs, title) in enumerate(pool[start:start+count], start):
         name = f"cmrc-{i:03}.txt"
@@ -61,7 +63,7 @@ def sample(path, split):
         for qid, q, key in qs:
             items.append((qid, q, name, key))
     # Negative controls use completely withheld articles. Check literal absence too.
-    offset = {"dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
+    offset = {"verify":390, "dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
     for body, qs, _ in pool[offset:offset+40]:
         qid, q, key = qs[0]
         if all(key not in v for v in docs.values()):
@@ -132,7 +134,35 @@ def scope_controls():
     return docs, [(f"scope-{i}", *case) for i, case in enumerate(cases, 1)]
 
 
+def reading_controls():
+    docs = {
+        "山果.txt": "岩梨，又称冬梨，俗名石梨、黄梨。另一种野果名叫松果。",
+        "花卉.txt": "银露花俗名为雪灯、星盏。银露草俗名为月草。",
+        "工艺.txt": "桦木用于制造家具。桦木是制作滑板的重要原材料。",
+        "纸坊.txt": "青竹用于制造竹筐。青竹也是生产竹纸的一种重要材料。",
+        "木材.txt": "杉木用于制作木箱。松木是制作托盘的重要原材料。",
+        "村志.txt": "沙桃俗名为甜桃。沙桃俗名为山桃。",
+        "玻璃.txt": "沙岩是制作石板的重要材料。沙岩是制作玻璃的重要材料。",
+        "记录.txt": "夏蕉俗名尚未确定。青藤不是制作草纸的重要原材料。",
+        "山林.txt": "山岩梨俗名为石果。紫茎花生长在深山。",
+    }
+    cases = [
+        ("岩梨有哪些俗名？", "山果.txt", "石梨、黄梨"),
+        ("银露花的俗名是什么？", "花卉.txt", "雪灯、星盏"),
+        ("银露草有什么俗名？", "花卉.txt", "月草"),
+        ("桦木是制造什么的重要材料？", "工艺.txt", "滑板"),
+        ("青竹是制作什么的重要原材料？", "纸坊.txt", "竹纸"),
+        ("松木是制作什么的重要材料？", "木材.txt", "托盘"),
+    ]
+    docs = {name: body + "本记录供资料核对使用。" for name, body in docs.items()}
+    for q in ("杉木是制作什么的重要材料？", "沙桃有哪些俗名？", "沙岩是制作什么的重要材料？",
+              "夏蕉有哪些俗名？", "青藤是制造什么的重要材料？", "紫茎花有哪些俗名？"):
+        cases.append((q, None, ""))
+    return docs, [(f"reading-{i}", *case) for i, case in enumerate(cases, 1)]
+
+
 def run(args):
+    from answer_diagnostics import diagnose
     root = args.root.resolve()
     sys.path[:0] = [str(root), str(root/"scripts")]
     from eval_answers import Config, create_app, ask, score, load_set, EVAL
@@ -142,7 +172,8 @@ def run(args):
     if args.split == "regression":
         paths = list(materials(args.source))
     else:
-        docs, selection = (scope_controls() if args.split == "scope" else
+        docs, selection = (reading_controls() if args.split == "reading" else
+                           scope_controls() if args.split == "scope" else
                            challenge() if args.split == "challenge" else sample(args.source, args.split))
     with tempfile.TemporaryDirectory() as tmp, patch("app.setup_logging"):
         cfg = replace(Config.load(Path(tmp)), model="qwen2.5-coder:7b", embed_model="bge-m3",
@@ -231,13 +262,14 @@ def run(args):
                     key = canonical(r["expected"]).replace(",", "")
                     answer = canonical(r["answer"]).replace(",", "").replace("*", "")
                     r["normalized_ok"] = r["ok"] if r["negative"] else not r["refusal"] and key in answer
+                r["diagnostics"] = diagnose(r)
                 print(json.dumps(r,ensure_ascii=False),file=f,flush=True)
         print(args.split,len(items),manifest["corpus"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit"])
+    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit","reading","verify"])
     parser.add_argument("source",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--root",type=Path,default=ROOT)

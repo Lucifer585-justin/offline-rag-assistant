@@ -39,6 +39,7 @@ from evidence_gate import Decision, assess
 from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
+from answer_review import locate, read_field, scoped_conflict
 from retrieval_plan import split_question
 from table_context import dollars, lookup_cell, with_periods
 from cross_language import complete_sentences
@@ -511,6 +512,17 @@ def create_app(cfg: Config | None = None) -> Flask:
             if author:
                 direct = f"按文件名和开篇署名，作者是{author} [1]。"
                 meta["byline"] = True
+        reading = None
+        if cfg.evidence_gate and hits and not parts and not gate.blocked and not direct and not need_context:
+            reading = read_field(question, hits)
+            if reading:
+                if reading.gap:
+                    gate = Decision("insufficient", "relation_gap", reading.gap)
+                else:
+                    direct = reading.answer
+        if gate.reason == "scope_gap" and gate.detail.startswith("相同条件"):
+            reading = scoped_conflict(question, hits)
+        meta["relation"] = reading.field if reading else ""
         state = "history" if is_meta else gate.state if _eng.ready else "plain"
         meta["evidence"] = state
         meta["rerank"] = rank_trace
@@ -530,9 +542,19 @@ def create_app(cfg: Config | None = None) -> Flask:
                 "X-Rag": f"miss;best={best:.3f}",
                 "X-Evidence": state,
                 "X-Ctx": json.dumps({"blocked_by": "retrieval_gate" if not hits else "evidence_gate",
-                                     "search_ms": search_ms, "reason": gate.reason, "scope": gate.scope, "part_count": meta["part_count"],
+                                     "search_ms": search_ms, "reason": gate.reason, "relation": meta["relation"], "scope": gate.scope, "part_count": meta["part_count"],
                                      "rerank": rank_trace, "candidates": len(hits)}),
             }
+            if reading and reading.locations and data.get("review") is True:
+                # Refusal stays a refusal. Locations are for comparison, not citations.
+                conflict = dict(claim=reading.field, refs=[], status="conflict",
+                                reason=reading.gap, locations=reading.locations)
+                refs = [dict(n=i, source=h["source"], page=h["page"], score=h["score"])
+                        for i, h in enumerate(hits, 1)]
+                events = [{"delta": answer}, {"checks": [conflict], "comparison": refs}]
+                body = "".join(json.dumps(event) + "\n" for event in events)
+                return with_sid(Response(body, mimetype="application/x-ndjson",
+                                         headers=headers), sid, is_new)
             return with_sid(Response(answer, mimetype="text/plain; charset=utf-8",
                                      headers=headers), sid, is_new)
 
@@ -599,7 +621,7 @@ def create_app(cfg: Config | None = None) -> Flask:
         headers = {
             "X-Sources": base64.b64encode(json.dumps(sources, ensure_ascii=False).encode()).decode(),
             "X-Rag": f"{'hit' if hits else 'miss'};best={best:.3f}",
-            "X-Ctx": json.dumps(meta, ensure_ascii=False),
+            "X-Ctx": json.dumps(meta),
             "X-Evidence": state,
         }
         if data.get("review") is True and hits:
@@ -610,6 +632,10 @@ def create_app(cfg: Config | None = None) -> Flask:
                     yield json.dumps({"delta": piece}) + "\n"
                 answer = "".join(chunks)
                 checks = [] if "[后端错误]" in answer else review(answer, hits, derived=bool(direct))
+                if reading and direct and len(checks) == 1:
+                    checks[0]["locations"] = reading.locations
+                else:
+                    locate(checks, hits)
                 yield json.dumps({"checks": checks}) + "\n"
             return with_sid(Response(reviewed(), mimetype="application/x-ndjson",
                                      headers=headers), sid, is_new)
