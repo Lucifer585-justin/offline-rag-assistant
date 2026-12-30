@@ -365,7 +365,7 @@ CMRC 2018 由 Cui 等发布，见 EMNLP 2019《A Span-Extraction Dataset for Chi
 运行下面的命令可在临时目录重新建库并调用本地聊天接口，输出 JSONL、JSON 和独立 HTML。确认本地 Ollama 已运行，8 份公开 PDF 的文件名和校验值与清单一致，输出目录尚不存在。可加 `--baseline 上次的answers.jsonl` 对照同一语料与题序下的旧结果，脚本仅检查题目与顺序。评分文件 `data/eval/answer_keys.json` 仅供评测脚本使用。
 
 ```powershell
-python -X utf8 scripts/eval_answers.py --docs 'D:\Codex插件\Offline-RAG\public' --out .\reports\answers-v06
+python -X utf8 scripts/eval_answers.py --docs .\public-docs --out .\reports\answers-v06
 python -X utf8 -m unittest discover -s tests
 ```
 
@@ -391,15 +391,15 @@ python -X utf8 -m unittest discover -s tests
 
 #### 配置重排与复现实验
 
-- 本机通过 `start-local.cmd` 启动时自动查找同盘的 `Codex插件\Offline-RAG\bge-reranker-base`。也可用环境变量 `RAG_RERANK_DIR` 指定，未指定时直接运行 Python 默认使用项目内的 `models/bge-reranker-base`。设置 `RAG_RERANK=1` 可默认开启。聊天接口以布尔字段 `rerank` 覆盖单次请求。
+- 本机通过 `start-local.cmd` 启动时自动查找项目内的 `models\bge-reranker-base`。也可用环境变量 `RAG_RERANK_DIR` 指定，未指定时直接运行 Python 也使用该目录。设置 `RAG_RERANK=1` 可默认开启。聊天接口以布尔字段 `rerank` 覆盖单次请求。
 - 源码包不包含权重。复现实验可安装 `python -m pip install onnxruntime==1.31.1 tokenizers==0.22.2`（本机 Python 3.14），从 [Xenova/bge-reranker-base 固定版本](https://huggingface.co/Xenova/bge-reranker-base/tree/280bcc27a84e0b898c251e06fddb25171bd9b101) 取得 `onnx/model_quantized.onnx` 和 `tokenizer.json`，将两个文件平放在模型目录。首次加载核对 SHA-256。每批最多 4 对，每对截断至 384 个 token，长片段末尾可能遗漏。
 - 公开集包含 Berkshire Hathaway 的 2023、2024 全年业绩公告，Vaswani 等的 *Attention Is All You Need*、Devlin 等的 *BERT* 及 [The Atticus Project 的 CUAD](https://www.atticusprojectai.org/cuad) 中 4 份 Affiliate Agreements（Hendrycks 等，2021，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。中文问题和短证据标注由本项目另行编写。原文地址与摘要值见 [公开文档清单](data/eval/public_sources.json)。
 
 在项目目录运行以下 PowerShell 命令，保持本地 Ollama 和 bge-m3 可用。公开集使用独立临时索引。选择一种文档来源即可，输出目录须为新目录。下载选项会联网获取公开 PDF，文件版本变化时校验会停止评测。
 
 ```powershell
-$env:RAG_RERANK_DIR = 'D:\Codex插件\Offline-RAG\bge-reranker-base'
-python scripts/eval_public.py --docs 'D:\Codex插件\Offline-RAG\public' --out reports/public-local
+$env:RAG_RERANK_DIR = '.\models\bge-reranker-base'
+python scripts/eval_public.py --docs .\public-docs --out reports/public-local
 # python scripts/eval_public.py --download --out reports/public-download
 ```
 
@@ -646,7 +646,7 @@ ollama pull bge-m3               # 向量模型，约 600 MB
 > **官方源不可达时**（企业网/校园网常见）：用 GGUF 离线导入，效果一致
 > ```powershell
 > # 以 bge-m3 为例，先从 ModelScope 下载 bge-m3-Q8_0.gguf，再：
-> "FROM D:\models\bge-m3-Q8_0.gguf" | Out-File -Encoding ascii Modelfile.bge
+> "FROM .\models\bge-m3-Q8_0.gguf" | Out-File -Encoding ascii Modelfile.bge
 > ollama create bge-m3 -f Modelfile.bge
 > ```
 
@@ -666,7 +666,7 @@ pip install -r requirements.txt
 
 ```powershell
 # 方式 A：把 PDF 丢进 data/docs，启动时自动入库
-Copy-Item "D:\课件\计算机组成原理.pdf" data\docs\
+Copy-Item ".\lecture-notes.pdf" data\docs\
 python app.py --rebuild
 
 # 方式 B：直接启动，然后在网页左侧上传（推荐）
