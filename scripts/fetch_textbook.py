@@ -8,8 +8,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-OUT = Path(r"D:\ollama离线部署\offline-rag-assistant\data\docs\computer-organization-zh.pdf")
-TMP = Path(r"D:\ollama离线部署\testdata\co_parts")
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "docs" / "computer-organization-zh.pdf"
+TMP = ROOT / ".cache" / "co_parts"
 REPO = "YNUSharedHub/YNUSharePlatform"
 SUBDIR = "软件学院/计算机组成原理"
 
