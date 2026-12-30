@@ -40,6 +40,7 @@ from evidence_gate import Decision, assess
 from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
+from citation_review import annotate, check_citation
 from answer_review import locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
 from revision_evidence import expand_revision, personal_revision, read_revision
@@ -614,7 +615,14 @@ def create_app(cfg: Config | None = None) -> Flask:
             for i, h in enumerate(hits, 1)
         ]
 
+        # Check only finished, standalone model replies. Keep text, NDJSON
+        # and the persisted turn in sync by appending inside the same generator.
+        audit = None
+        can_check = bool(cfg.evidence_gate and hits and not
+                         (direct or parts or need_context or resolved or is_meta))
+
         def generate():
+            nonlocal audit
             parts: list[str] = []
             req = urllib.request.Request(
                 f"{cfg.ollama_base}/api/chat",
@@ -627,6 +635,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                     parts.append(direct)
                     yield direct
                     return
+                intact = True
                 with urllib.request.urlopen(req, timeout=600) as resp:
                     for raw in resp:
                         line = raw.decode("utf-8", errors="replace").strip()
@@ -635,7 +644,10 @@ def create_app(cfg: Config | None = None) -> Flask:
                         try:
                             obj = json.loads(line)
                         except json.JSONDecodeError:
+                            intact = False
                             continue
+                        if obj.get("error"):
+                            intact = False
                         piece = obj.get("message", {}).get("content", "")
                         if piece:
                             if not parts:
@@ -646,6 +658,14 @@ def create_app(cfg: Config | None = None) -> Flask:
                             for key in ("prompt_eval_count", "eval_count"):
                                 if type(obj.get(key)) is int:
                                     metrics[key] = obj[key]
+                            if can_check and intact and obj.get("done_reason") == "stop":
+                                try:
+                                    audit = check_citation(question, "".join(parts), hits, _eng.page_text)
+                                except Exception:  # a stale or unreadable page must not lose the reply
+                                    log.exception("引用核对失败，保留原回答")
+                                if audit and audit.get("append"):
+                                    parts.append(audit["append"])
+                                    yield audit["append"]
                             break
             except urllib.error.URLError as exc:
                 msg = f"\n[后端错误] 连不上 Ollama（{cfg.ollama_base}）：{exc.reason}"
@@ -685,6 +705,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                         checks[0]["reason"] = "按原句核对修订时间、适用对象及例外"
                 else:
                     locate(checks, hits)
+                    annotate(checks, audit)
                 event = {"checks": checks}
                 if metrics and "[后端错误]" not in answer:
                     event["metrics"] = metrics

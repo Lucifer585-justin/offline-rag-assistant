@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V1.2 · 本地知识库助手</title>
+<title>Offline RAG Assistant V1.3 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.2</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.3</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -258,13 +258,14 @@ function addReview(bubble, checks, sources) {
   if (!checks.length) return;
   const panel = document.createElement('details');
   panel.className = 'mt-3 border-t border-line pt-2 text-xs text-slate-300';
-  const flagged = c => ['invalid','missing','mismatch','conflict'].includes(c.status);
+  const flagged = c => ['invalid','missing','mismatch','conflict','uncertain'].includes(c.status);
   const problems = checks.filter(flagged).length;
   const summary = document.createElement('summary');
   summary.className = 'cursor-pointer font-medium ' + (problems ? 'text-amber-300' : 'text-sky-300');
+  const added = checks.filter(c => c.auto_cited).length;
   summary.textContent = '逐句核对 · ' + checks.length + ' 条' +
-    (problems ? ' · ' + problems + ' 条需留意' : ' · 展开查看依据');
-  panel.open = problems > 0 || checks.some(c => c.relation === '修订条件');
+    (problems ? ' · ' + problems + ' 条需留意' : added ? ' · 已补充引用' : ' · 展开查看依据');
+  panel.open = problems > 0 || checks.some(c => c.relation === '修订条件' || c.coverage);
   panel.appendChild(summary);
   for (const c of checks) {
     const row = document.createElement('div');
@@ -276,6 +277,16 @@ function addReview(bubble, checks, sources) {
     hint.className = flagged(c) ? 'text-amber-300' : 'text-slate-400';
     hint.textContent = c.reason;
     row.appendChild(hint);
+    if (c.coverage) {
+      for (const [key, title] of [['matched','原句中找到'], ['missing','回答未列出'], ['extra','原句未列出']]) {
+        const values = c.coverage[key];
+        if (!values?.length) continue;
+        const line = document.createElement('div');
+        line.className = 'mt-1 ' + (key === 'matched' ? 'text-sky-300' : 'text-amber-300');
+        line.textContent = title + '　' + values.join('、');
+        row.appendChild(line);
+      }
+    }
     for (const n of c.refs) {
       const s = sources[n-1];
       if (!s) continue;
@@ -290,7 +301,7 @@ function addReview(bubble, checks, sources) {
       if (!src) continue;
       const quote = document.createElement('div');
       quote.className = 'mt-2 border-t border-line pt-2';
-      const label = c.status === 'conflict' ? '对照原句' : c.partial ? '局部相同，需核对前提' : c.alternative ? '仅据原文重答 · 候选' : c.status === 'extracted' ? '依据原句' : '相同原句';
+      const label = c.status === 'verified_list' ? '依据原句' : c.coverage || c.status === 'conflict' ? '对照原句' : c.partial ? '局部相同，需核对前提' : c.alternative ? '仅据原文重答 · 候选' : c.status === 'extracted' ? '依据原句' : '相同原句';
       quote.textContent = label + '　' + loc.text;
       const link = document.createElement('button');
       link.className = 'ml-2 underline text-sky-300';
