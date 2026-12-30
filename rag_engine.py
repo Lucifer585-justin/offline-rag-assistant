@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 
+from name_evidence import candidates as name_candidates, index_names, name_query
 from bm25 import BM25, rrf_fuse
 from retrieval_plan import retrieve_parts, split_question
 from neural_rank import DEPTH, rescore
@@ -167,6 +168,7 @@ class RAGEngine:
         self._rows: list[dict] = []
         self._bm25: BM25 | None = None
         self._english = None
+        self._names = {}
         self._dim = 0
         self._error: str | None = None
 
@@ -212,6 +214,7 @@ class RAGEngine:
                 if not rows:
                     self._matrix, self._rows, self._bm25, self._dim = None, [], None, 0
                     self._english = None
+                    self._names = {}
                     self._error = "知识库为空，请先上传文档"
                     return
 
@@ -235,6 +238,7 @@ class RAGEngine:
 
                 self._bm25 = BM25()
                 self._bm25.fit(texts)
+                self._names = index_names(metas) if self.cfg.evidence_gate else {}
 
                 saved_dim = meta.get("dim")
                 if saved_dim and int(saved_dim) != self._dim:
@@ -425,6 +429,7 @@ class RAGEngine:
                 return [], 0.0
             matrix, rows, bm25 = self._matrix, self._rows, self._bm25
             english = self._english
+            name_index = self._names
 
         def encode(texts):
             return self._query_vectors(texts, trace)
@@ -480,6 +485,16 @@ class RAGEngine:
             (hits if pos < top_k else extras).append(row)
 
         best = float(vec_scores.max()) if len(vec_scores) else 0.0
+        # Only the guarded name reader may use this extra candidate channel.
+        name = name_query(query) if self.cfg.evidence_gate and min_score is None and thr <= .55 else None
+        if name:
+            indices = list(name_candidates(name, rows, name_index))
+            if indices:
+                trace.update(support="name", name_candidates=len(indices))
+                return [dict(rows[i], score=round(float(vec_scores[i]), 4),
+                             bm25=round(float(bm_scores[i]), 3), kw=False,
+                             rrf=round(fused.get(i, 0.), 5), support="name")
+                        for i in indices[:top_k]], best
         spec = focus(query) if self.cfg.evidence_gate else None
         if spec:
             # Only use metadata if the body itself identifies the requested field.

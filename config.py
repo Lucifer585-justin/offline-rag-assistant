@@ -14,6 +14,8 @@ config.py — 全局配置
     RESERVE_OUTPUT       输出预留 token    默认 1200
     RAG_TOP_K            检索条数          默认 3
     RAG_MIN_SCORE        相似度阈值        默认 0.55
+    RAG_MIN_MARGIN       最小分差          默认 0.015
+    RAG_BM25_MIN         BM25 绝对门槛     默认 8.0
     RAG_EVIDENCE_GATE    生成前证据检查    默认开启，设为 0 关闭
     RAG_QUERY_CACHE      每库缓存查询向量的批次数，0 关闭，默认 64
     RAG_MULTI_QUERY      复合问题拆解检索  默认开启，设为 0 关闭

@@ -41,6 +41,7 @@ from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
 from citation_review import annotate, check_citation
+from name_evidence import missing_subject, name_query, read_name
 from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explanation as count_explanation
 from detail_evidence import DETAILS, check_targets, read_detail
 from answer_review import locate, read_field, region_reading, scoped_conflict
@@ -465,6 +466,9 @@ def create_app(cfg: Config | None = None) -> Flask:
         short_followup = len(question) <= 6 and not any(w in question for w in QUESTION_WORDS)
         need_context = bool(prev_user) and (explicit_pronoun or short_followup)
         parts = split_question(question) if cfg.multi_query else []
+        name_spec = name_query(question) if cfg.evidence_gate and not parts else None
+        if name_spec:
+            need_context = False
         query = f"{prev_user[-120:]} {question}" if need_context and not parts else question
 
         resolved = ""
@@ -528,7 +532,21 @@ def create_app(cfg: Config | None = None) -> Flask:
                 direct = f"按文件名和开篇署名，作者是{author} [1]。"
                 meta["byline"] = True
         reading = region_reading(question, hits, direct) if gate.scope == "region" and direct else None
-        if cfg.evidence_gate and hits and not parts and not direct and (resolved or not need_context):
+        if cfg.evidence_gate and not prev_user and not is_meta and missing_subject(question):
+            gate = Decision("insufficient", "missing_subject", "需要先说明所指的对象")
+            direct = ""
+        elif name_spec and hits and not is_meta and not resolved:
+            direct = ""
+            if rank_trace.get("name_candidates", 0) > len(hits):
+                gate = Decision("insufficient", "name_overflow", "同名候选未能全部核对，请缩小范围")
+            elif not gate.blocked or gate.reason == "weak_overlap":
+                reading = read_name(name_spec, hits, _eng.page_text)
+                if reading.answer:
+                    gate = Decision("candidate", "explicit_name")
+                    direct = reading.answer
+                else:
+                    gate = Decision("insufficient", "relation_gap", reading.gap)
+        elif cfg.evidence_gate and hits and not parts and not direct and (resolved or not need_context):
             # A date can be covered by an explicit interval without appearing literally.
             if not gate.blocked or gate.reason == "year_missing":
                 reading = read_revision(resolved or question, hits)
@@ -542,7 +560,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                 gate = Decision("insufficient", "relation_gap", reading.gap)
             elif reading:
                 direct = reading.answer
-        if rank_trace.get("support") == "sentence" and not gate.blocked and not (reading and reading.answer):
+        if rank_trace.get("support") in ("sentence", "name") and not gate.blocked and not (reading and reading.answer):
             gate = Decision("insufficient", "relation_gap", "短文中没有可直接引用的唯一原句")
         if gate.reason == "scope_gap" and gate.detail.startswith("相同条件"):
             reading = scoped_conflict(question, hits)
@@ -554,6 +572,8 @@ def create_app(cfg: Config | None = None) -> Flask:
         meta["part_count"] = len(parts) if not is_meta and _eng.ready else 0
         if gate.blocked and not is_meta and _eng.ready:
             answer = NO_HIT_ANSWER if gate.state == "empty" else gate.answer()
+            if gate.reason == "missing_subject":
+                answer = "请补充所指的人名或对象名称，再问一次。"
             log.info("拒答 | reason=%s best=%.3f", gate.reason, best)
             if sid:
                 try:
@@ -707,6 +727,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                 if reading and direct and len(checks) == 1:
                     checks[0]["locations"] = reading.locations
                     checks[0]["relation"] = reading.field
+                    if reading.field in ("别名", "简称"):
+                        checks[0].update(detail=True, reason="已按原句核对完整名称，区分别名和简称")
                     if reading.field == COUNT_FIELD:
                         checks[0].update(detail=True, reason=count_explanation(answer))
                     if reading.field in DETAILS:

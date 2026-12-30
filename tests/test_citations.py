@@ -84,6 +84,9 @@ class Completion(unittest.TestCase):
             self.assertFalse((check_citation(q, a, [hit(doc)], lambda *x: doc) or {}).get("append"))
 
     def test_http_stream_and_saved_history(self):
+        # This wording exercises model streaming and auto-citation. The direct
+        # extraction path for Q is covered separately in test_name_evidence.
+        question = "青石鱼又被称为什么？"
         with tempfile.TemporaryDirectory() as tmp, patch("app.setup_logging"):
             for gate, reason, expected in [(True, "stop", A+"[1]"), (False, "stop", A),
                                            (True, "length", A), (True, None, A)]:
@@ -99,7 +102,7 @@ class Completion(unittest.TestCase):
                          patch("app.urllib.request.urlopen") as net:
                         net.return_value.__enter__.return_value = [json.dumps(e).encode() for e in events]
                         client = app.test_client()
-                        res = client.post("/api/chat", json=dict(message=Q, review=review_mode), buffered=True)
+                        res = client.post("/api/chat", json=dict(message=question, review=review_mode), buffered=True)
                         if review_mode:
                             lines = list(map(json.loads, res.data.splitlines()))
                             self.assertEqual("".join(e.get("delta", "") for e in lines), expected)

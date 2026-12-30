@@ -1,6 +1,32 @@
-# Offline RAG Assistant V1.5
+# Offline RAG Assistant V1.6
 
 面向个人电脑的离线文档问答工具。支持 PDF、Markdown 和纯文本。模型、文档和索引保存在本机。Windows 上可在启动 Ollama 后运行 start-local.cmd，访问 http://127.0.0.1:5030 。默认使用 bge-m3 和 qwen2.5-coder:7b。
+
+### V1.6 核对短名称、别名和简称
+
+重启服务并刷新页面即可使用。无需重新生成文档向量，无新增依赖。在独立的体验库导入下面一段 UTF-8 文本，打开逐句核对。
+
+> 金湾，又称金沙滩。东金湾又称明沙滩。两地分别管理。青屿（简称青岛站），又名北港站。车站于去年修缮。
+
+分别问“金湾有哪些别名？”“东金湾又称什么？”“青屿简称什么？”和“青屿又叫什么？”。应依次得到金沙滩、明沙滩、青岛站、北港站。点击依据原句，确认高亮的主体和称谓。
+
+[短名称核对](name_evidence.py)适用于部分中文单问。证据检查开启、默认阈值下，可通过句首和称谓词找到候选。回答前还要核对完整主体、称谓类型和原页位置。发现同名冲突、疑似更正或候选过多时会保守拒答。未覆盖的表达、跨页更正、换行截断和不同译名仍可能造成误判。首次提问只说“他司职什么位置？”时会提示补充人名。
+
+| 同机对照 V1.5 → V1.6 | 取回标注 | 命中要点 | 引用覆盖 | 两项均通过 | 误拒 | 正确拒答 |
+|---|---|---|---|---|---|---|
+| 上轮回归 40 道可答、10 道无答案 | 35 → 37 | 31 → 33 | 35 → 37 | 31 → 33 | 5 → 3 | 10 → 10 |
+| 短名称开发题 12 道可答、12 道应拒答 | 10 → 12 | 9 → 12 | 10 → 12 | 9 → 12 | 2 → 0 | 2 → 12 |
+| 新文档 40 道可答、10 道无答案 | 36 → 36 | 31 → 31 | 36 → 36 | 31 → 31 | 4 → 4 | 10 → 10 |
+
+上轮回归和专项都用于开发。新文档未参与调参，尚未观察到整体提升。取回标注按接口返回的片段是否覆盖原标注评估，引用还检查回答编号。要点匹配对标点和连接词敏感。首次冻结后按历史题补充并列别名和地方俗称的处理，复跑三组题，正文一致。
+
+准备本地 Ollama、上述两个模型、CMRC2018 开发集原始 JSON 及独立的 V1.5 目录。以下命令从 V1.6 目录运行，使用新的输出文件名。可将 names 和相应文件名换成 fresh15、fresh16。
+
+```powershell
+python -X utf8 -B -m unittest discover -s tests
+python -X utf8 -B scripts/eval_holdout.py names cmrc.json names-15.jsonl --root ../V1.5 --repeat
+python -X utf8 -B scripts/eval_holdout.py names cmrc.json names-16.jsonl --repeat
+```
 
 ### V1.5 分清事件、总数和序号
 
@@ -582,7 +608,7 @@ sequenceDiagram
 
 #### 在工程根目录复现
 
-先按下方快速开始准备 Ollama、BGE-M3 和依赖。讲义来自 [YNUSharePlatform](https://github.com/YNUSharedHub/YNUSharePlatform)，现有 `scripts/fetch_textbook.py` 的输出目录写死在 D 盘，异机请先核对路径。将对应 PDF 以原文件名导入独立的默认库，确认索引完成。评测会检查标注在当前库中是否存在。使用其他资料可按同样结构编写题库，用 `--questions 路径` 指定。
+先按下方快速开始准备 Ollama、BGE-M3 和依赖。讲义来自 [YNUSharePlatform](https://github.com/YNUSharedHub/YNUSharePlatform)，现有 `scripts/fetch_textbook.py` 将合并结果写入 `data/docs/computer-organization-zh.pdf`，分章缓存位于 `.cache/co_parts`，路径相对仓库根目录。将对应 PDF 以原文件名导入独立的默认库，确认索引完成。评测会检查标注在当前库中是否存在。使用其他资料可按同样结构编写题库，用 `--questions 路径` 指定。
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -606,7 +632,7 @@ python scripts/eval_rag.py --split legacy
 
 ### 0. 前置条件
 
-- Python 3.10+
+- Python 3.12+
 - [Ollama](https://ollama.com/download) 已安装并运行（`ollama serve`）
 - 建议显存 ≥ 6 GB（7B-Q4 约 4.8 GB）
 
@@ -787,16 +813,16 @@ offline-rag-assistant/
 
 ## Roadmap
 
-- [x] 混合检索（BM25 + 向量）提升专有名词召回
-- [ ] 会话历史摘要，支持超长对话
-- [x] 多知识库切换（每门课一个库）
-- [ ] Docker 镜像 + 一键部署脚本
-- [x] 评测集与自动回归（阈值调优用）
+- [x] 混合检索（BM25 + 向量）
+- [ ] 会话历史摘要
+- [x] 多知识库切换
+- [ ] Docker 镜像（当前只有 Windows 的 `start.bat`）
+- [ ] 评测集与自动回归的 CI 化（评测集、`eval_rag.py`、`tune.py`、`acceptance.py` 已有，自动触发待补）
 
 ---
 
 ## License
 
-[MIT](LICENSE) © 2026 YG
+[MIT](LICENSE) · Copyright (c) 2026 Lucifer585-justin
 
 本项目仅做本地部署与教学演示，模型能力与输出内容由所选开源模型决定。

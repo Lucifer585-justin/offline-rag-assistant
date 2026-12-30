@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from bm25 import HAN
 from scope_evidence import resolve_scope
 from focused_evidence import focus, supported, mentions_subject
 
@@ -33,7 +34,7 @@ def terms(text):
     # Preserve boundaries between scripts and across stop words.
     text = re.sub(r"多少|哪[个种里些]|什么|如何|怎么|请问|请给出|讲义|教材|课件|这份|材料|具体|分别|是否|有关|关于|的是|是", " ", text)
     return {
-        text[m.start():m.start()+2] for m in re.finditer(r"(?=[一-鿿]{2})", text)
+        text[m.start():m.start()+2] for m in re.finditer(rf"(?=[{HAN}]{{2}})", text)
     } | set(re.findall(r"[a-z0-9]+", text))
 
 

@@ -32,7 +32,8 @@ except Exception:                       # noqa: BLE001
     _HAS_JIEBA = False
 
 _WORD = re.compile(r"[a-zA-Z]+|\d+")
-_CJK = re.compile(r"[\u4e00-\u9fff]")
+HAN = r"\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0002fa1f\U00030000-\U000323af"
+_CJK = re.compile(rf"[{HAN}]")
 
 
 def tokenize(text: str) -> list[str]:
