@@ -127,7 +127,7 @@ sequenceDiagram
 
 ### 0. 前置条件
 
-- Python 3.10+
+- Python 3.12+
 - [Ollama](https://ollama.com/download) 已安装并运行（`ollama serve`）
 - 建议显存 ≥ 6 GB（7B-Q4 约 4.8 GB）
 
