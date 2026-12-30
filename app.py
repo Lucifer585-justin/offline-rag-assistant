@@ -43,6 +43,7 @@ from claim_review import review
 from citation_review import annotate, check_citation
 from name_evidence import missing_subject, name_query, read_name
 from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explanation as count_explanation
+from precision_review import check_precision
 from detail_evidence import adjacent_evidence, DETAILS, check_targets, read_detail
 from answer_review import locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
@@ -748,6 +749,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                     if finished:
                         check_targets(question, checks, hits, _eng.page_text)
                         check_count(question, checks, hits, _eng.page_text)
+                        check_precision(question, checks, hits, _eng.page_text)
                 event = {"checks": checks}
                 if metrics and "[后端错误]" not in answer:
                     event["metrics"] = metrics

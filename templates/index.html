@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant V1.7 · 本地知识库助手</title>
+<title>Offline RAG Assistant V1.8 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.7</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V1.8</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -314,7 +314,7 @@ function addReview(bubble, checks, sources) {
   }
   const note = document.createElement('div');
   note.className = 'mt-2 text-slate-400';
-  note.textContent = '只核对本轮片段。候选原句不改变已有编号。相同文字也可能漏掉前提，请核实主体、否定和例外。';
+  note.textContent = '只核对本轮片段。作品名、数值限定和出处的提示只供复核，保留原答和编号。相同文字也可能漏掉前提，请核实主体、否定和例外。';
   panel.appendChild(note);
   bubble.appendChild(panel);
 }

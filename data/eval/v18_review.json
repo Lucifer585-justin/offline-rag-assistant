@@ -1,0 +1,426 @@
+{
+  "source": "CMRC 2018 dev (Cui et al., EMNLP 2019) https://github.com/ymcui/cmrc2018 CC BY-SA 4.0, fresh17 的 V1.7 正式回答与原始严格评分。其余为本项目虚构对照。",
+  "history": [
+    {
+      "id": "DEV_290_QUERY_2",
+      "answer": "美安公司的研发中心设立在6个国家中。[1]",
+      "sources": [
+        {
+          "source": "cmrc-474.txt",
+          "page": 0,
+          "start": 0,
+          "end": 305
+        }
+      ],
+      "ok": true,
+      "cited": true,
+      "issue": null,
+      "presentation": null
+    },
+    {
+      "id": "DEV_472_QUERY_3",
+      "answer": "吴三桂在康熙十七年（1678年）于湖南衡阳称帝。[1]",
+      "sources": [
+        {
+          "source": "cmrc-475.txt",
+          "page": 0,
+          "start": 0,
+          "end": 357
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "括号"
+    },
+    {
+      "id": "DEV_1644_QUERY_0",
+      "answer": "桑贾伊·甘地是英迪拉·甘地和费罗兹·甘地的幼子。[1]",
+      "sources": [
+        {
+          "source": "cmrc-476.txt",
+          "page": 0,
+          "start": 0,
+          "end": 351
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "省略头衔"
+    },
+    {
+      "id": "DEV_528_QUERY_1",
+      "answer": "2008年度香港小姐竞选在2008年7月19日于香港湾仔香港会议展览中心举行。[1]",
+      "sources": [
+        {
+          "source": "cmrc-478.txt",
+          "page": 0,
+          "start": 0,
+          "end": 492
+        }
+      ],
+      "ok": true,
+      "cited": true,
+      "issue": null,
+      "presentation": null
+    },
+    {
+      "id": "DEV_121_QUERY_2",
+      "answer": "Stam1na成立于1996年。[1]",
+      "sources": [
+        {
+          "source": "cmrc-479.txt",
+          "page": 0,
+          "start": 0,
+          "end": 453
+        }
+      ],
+      "ok": true,
+      "cited": true,
+      "issue": null,
+      "presentation": null
+    },
+    {
+      "id": "DEV_224_QUERY_0",
+      "answer": "日本南北朝时代与战国时代，主要铠甲是胴丸和腹卷。[1]",
+      "sources": [
+        {
+          "source": "cmrc-481.txt",
+          "page": 0,
+          "start": 0,
+          "end": 398
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "并列连接词"
+    },
+    {
+      "id": "DEV_224_QUERY_2",
+      "answer": "若一领铠甲使用三种以上不同颜色的丝绳，则可称为『色色威』。",
+      "sources": [
+        {
+          "source": "cmrc-481.txt",
+          "page": 0,
+          "start": 0,
+          "end": 398
+        }
+      ],
+      "ok": true,
+      "cited": false,
+      "issue": "missing",
+      "presentation": null
+    },
+    {
+      "id": "DEV_616_QUERY_2",
+      "answer": "王连在建兴元年（223年）被封为平阳亭侯。[1]",
+      "sources": [
+        {
+          "source": "cmrc-482.txt",
+          "page": 0,
+          "start": 0,
+          "end": 307
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "括号"
+    },
+    {
+      "id": "DEV_1867_QUERY_0",
+      "answer": "《代战天使》 [1]。\n《青春小鸟》 [1]。",
+      "sources": [
+        {
+          "source": "cmrc-483.txt",
+          "page": 0,
+          "start": 0,
+          "end": 451
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "分行列举"
+    },
+    {
+      "id": "DEV_1867_QUERY_1",
+      "answer": "事实 [1]。",
+      "sources": [
+        {
+          "source": "cmrc-483.txt",
+          "page": 0,
+          "start": 0,
+          "end": 451
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": "title",
+      "presentation": null
+    },
+    {
+      "id": "DEV_1054_QUERY_2",
+      "answer": "马克斯·瑞格曼通过拔河比赛说明了社会惰化现象。[1]",
+      "sources": [
+        {
+          "source": "cmrc-484.txt",
+          "page": 0,
+          "start": 0,
+          "end": 346
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": null,
+      "presentation": "省略外文"
+    },
+    {
+      "id": "DEV_78_QUERY_1",
+      "answer": "西巴丹岛的岛屿面积为4万平方米。[1]",
+      "sources": [
+        {
+          "source": "cmrc-485.txt",
+          "page": 0,
+          "start": 0,
+          "end": 315
+        }
+      ],
+      "ok": false,
+      "cited": true,
+      "issue": "qualifier",
+      "presentation": null
+    },
+    {
+      "id": "DEV_1576_QUERY_0",
+      "answer": "香港上海汇丰银行于1972年在巴拿马城开设代表处。[1]",
+      "sources": [
+        {
+          "source": "cmrc-487.txt",
+          "page": 0,
+          "start": 0,
+          "end": 387
+        }
+      ],
+      "ok": true,
+      "cited": true,
+      "issue": null,
+      "presentation": null
+    }
+  ],
+  "controls": [
+    {
+      "question": "北坡展馆的占地面积是多少？",
+      "documents": [
+        "北坡展馆的占地面积约为12万平方米，展厅占地面积为8万平方米。"
+      ],
+      "correct": "北坡展馆的占地面积约12万平方米。[1]",
+      "incorrect": "北坡展馆的占地面积为12万平方米。[1]",
+      "issue": "qualifier",
+      "key": "约为12万平方米"
+    },
+    {
+      "question": "南桥的长度是多少？",
+      "documents": [
+        "南桥长度为60米。北桥长度约60米。"
+      ],
+      "correct": "南桥长度为60米。[1]",
+      "incorrect": "南桥长度约60米。[1]",
+      "issue": "qualifier",
+      "key": "60米"
+    },
+    {
+      "question": "路远凭哪部作品获得春山奖？",
+      "documents": [
+        "路远以《冬夜》获得春山奖，以《夜路》获得秋山奖。"
+      ],
+      "correct": "《冬夜》[1]。",
+      "incorrect": "《夜路》[1]。",
+      "issue": "title",
+      "key": "冬夜"
+    },
+    {
+      "question": "西亭的报名费是多少？",
+      "documents": [
+        "东亭报名费为35元。",
+        "西亭报名费约35元。"
+      ],
+      "correct": "西亭报名费约35元。[2]",
+      "incorrect": "西亭报名费约35元。[1]",
+      "issue": "source",
+      "key": "约35元"
+    },
+    {
+      "question": "乙方能否转发附件？",
+      "documents": [
+        "乙方不得转发附件。甲方可以转发附件。"
+      ],
+      "correct": "乙方不得转发附件。[1]",
+      "incorrect": "乙方可以转发附件。[1]",
+      "issue": "negation",
+      "key": "不得转发附件"
+    },
+    {
+      "question": "山谷的海拔是多少？",
+      "documents": [
+        "山谷的海拔为600米。"
+      ],
+      "correct": "山谷的海拔为600米。[1]",
+      "incorrect": "山谷的海拔为600米。[3]",
+      "issue": "invalid",
+      "key": "600米"
+    },
+    {
+      "question": "东区的工期是多少？",
+      "documents": [
+        "东区的工期至少30天。"
+      ],
+      "correct": "东区的工期至少30天。[1]",
+      "incorrect": "东区的工期30天。[1]",
+      "issue": "qualifier",
+      "key": "至少30天"
+    },
+    {
+      "question": "设备的重量是多少？",
+      "documents": [
+        "设备的重量约5千克。"
+      ],
+      "correct": "设备的重量约5千克。[1]",
+      "incorrect": "设备的重量约5吨。[1]",
+      "issue": "unit",
+      "key": "约5千克"
+    }
+  ],
+  "work": [
+    {
+      "question": "青蒲会场的容纳人数是多少？",
+      "documents": [
+        "开放日通知：青蒲会场的容纳人数约为320人，备用会场的容纳人数为120人。"
+      ],
+      "correct": "青蒲会场可容纳约320人。[1]",
+      "incorrect": "青蒲会场的容纳人数为320人。[1]",
+      "issue": "qualifier",
+      "key": "约为320人"
+    },
+    {
+      "question": "青石营地的占地面积是多少？",
+      "documents": [
+        "场地说明：青石营地的占地面积为2.5公顷。南侧湿地的占地面积约2.5公顷。"
+      ],
+      "correct": "青石营地的占地面积为2.5公顷。[1]",
+      "incorrect": "青石营地的占地面积约2.5公顷。[1]",
+      "issue": "qualifier",
+      "key": "为2.5公顷"
+    },
+    {
+      "question": "枫港项目的服务费是多少？",
+      "documents": [
+        "合同摘要：枫港项目的服务费不超过6万元，差旅费另计。"
+      ],
+      "correct": "枫港项目的服务费至多6万元。[1]",
+      "incorrect": "枫港项目的服务费为6万元。[1]",
+      "issue": "qualifier",
+      "key": "不超过6万元"
+    },
+    {
+      "question": "联动测试的时长是多少？",
+      "documents": [
+        "测试说明：联动测试的时长为12至18分钟。单机测试的时长为12分钟。"
+      ],
+      "correct": "联动测试的时长为12至18分钟。[1]",
+      "incorrect": "联动测试的时长为12分钟。[1]",
+      "issue": "range",
+      "key": "12至18分钟"
+    },
+    {
+      "question": "何夏凭借哪部作品获得光栅奖？",
+      "documents": [
+        "评审通知：何夏凭借《旧港》获得光栅奖，凭借《鸣蝉》获得风物奖。"
+      ],
+      "correct": "《旧港》[1]。",
+      "incorrect": "《鸣蝉》[1]。",
+      "issue": "title",
+      "key": "旧港"
+    },
+    {
+      "question": "曲池凭哪部作品获得第六届青芽奖？",
+      "documents": [
+        "公示：曲池以〈平原纪事〉获得第五届青芽奖。曲池以〈行舟〉获得第六届青芽奖。"
+      ],
+      "correct": "曲池凭《行舟》获得第六届青芽奖。[1]",
+      "incorrect": "曲池凭《平原纪事》获得第六届青芽奖。[1]",
+      "issue": "title",
+      "key": "行舟"
+    },
+    {
+      "question": "云岸计划的指定教材是什么？",
+      "documents": [
+        "培训通知：云岸计划的指定教材为《港口调度》。课外读物为《潮声》。"
+      ],
+      "correct": "《港口调度》[1]。",
+      "incorrect": "《潮声》[1]。",
+      "issue": "title",
+      "key": "港口调度"
+    },
+    {
+      "question": "栖木中心的押金是多少？",
+      "documents": [
+        "合同甲：栖木中心的押金为800元。",
+        "合同乙：听雨中心的押金为800元。"
+      ],
+      "correct": "栖木中心押金为800元。[1]",
+      "incorrect": "栖木中心押金为800元。[2]",
+      "issue": "source",
+      "key": "押金为800元"
+    },
+    {
+      "question": "临川分部的培训费是多少？",
+      "documents": [
+        "临川分部的培训费约900元。",
+        "海川分部的培训费为900元。"
+      ],
+      "correct": "临川分部的培训费约900元。[1][2]",
+      "incorrect": "临川分部的培训费为900元。[1][2]",
+      "issue": "qualifier",
+      "key": "约900元"
+    },
+    {
+      "question": "承租方能否改装电路？",
+      "documents": [
+        "安全条款：承租方不得改装电路。维修方可以改装电路。"
+      ],
+      "correct": "承租方不得改装电路。[1]",
+      "incorrect": "承租方可以改装电路。[1]",
+      "issue": "negation",
+      "key": "不得改装电路"
+    },
+    {
+      "question": "桐林样机的续航时间是多少？",
+      "documents": [
+        "桐林样机的续航时间为8小时，充电需要2小时。"
+      ],
+      "correct": "桐林样机的续航时间为8小时。[1]",
+      "incorrect": "桐林样机的续航时间为8小时。",
+      "issue": "missing",
+      "key": "8小时"
+    },
+    {
+      "question": "萤火仓的容量是多少？",
+      "documents": [
+        "操作手册：萤火仓的容量为45吨。复查时需登记仓号。"
+      ],
+      "correct": "萤火仓的容量为45吨。[1]",
+      "incorrect": "萤火仓的容量为45千克。[1]",
+      "issue": "unit",
+      "key": "45吨"
+    }
+  ],
+  "negative": [
+    "白石项目的服务费是多少？",
+    "桥南会场的容纳人数是多少？",
+    "黄鹂仓的容量是多少？",
+    "白果分部的培训费是多少？"
+  ]
+}
