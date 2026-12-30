@@ -1,54 +1,54 @@
-"""在 509 块的教材语料上重新校准阈值。用法：python scripts/tune.py"""
-
+"""Scan development questions only. The held-out set is never loaded here."""
 import itertools
-import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from config import Config
+from rag_engine import RAGEngine
+from evidence_eval import evaluate_one, load_set, summarize
 
-from config import Config          # noqa: E402
-from rag_engine import RAGEngine   # noqa: E402
 
-
-def evaluate(engine, items, cfg):
-    hit_ok = hit_tot = miss_ok = miss_tot = 0
-    for it in items:
-        hits, _ = engine.search(it["q"])
-        if it["expect"] == "hit":
-            hit_tot += 1
-            hit_ok += 1 if hits else 0
-        else:
-            miss_tot += 1
-            miss_ok += 1 if not hits else 0
-    return hit_ok / hit_tot * 100, miss_ok / miss_tot * 100
+class TuningEngine(RAGEngine):
+    """Reuse query vectors across the grid, not retrieval results."""
+    def embed(self, texts, timeout=300):
+        key = tuple(texts)
+        if key not in self.vectors:
+            self.vectors[key] = super().embed(texts, timeout)
+        return self.vectors[key]
 
 
 def main():
-    try:
+    if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # noqa: BLE001
-        pass
-
     cfg = Config.load()
-    engine = RAGEngine(cfg)
-    items = json.loads((ROOT / "data" / "eval" / "questions.json").read_text(encoding="utf-8"))["items"]
-    print(f"语料 {len(engine._rows)} 块，题目 {len(items)} 道\n")
-
+    if not cfg.kb_path.is_file() or cfg.top_k < 1:
+        sys.exit("请检查默认知识库及 RAG_TOP_K 设置")
+    engine = TuningEngine(cfg)
+    engine.vectors = {}
+    if not engine.ready:
+        sys.exit("请先在默认库中建立教材索引")
+    with engine._conn() as conn:
+        model = conn.execute("SELECT value FROM meta WHERE key='embed_model'").fetchone()
+    if model and model[0] != cfg.embed_model:
+        sys.exit("当前向量模型与建库模型不一致")
+    data = load_set(ROOT / "data" / "eval" / "dev.json", engine._rows)
+    if data["split"] != "dev" or data["version"] != 2:
+        sys.exit("只允许使用带证据的开发集调参")
     rows = []
     for score, margin, bm in itertools.product(
-            [0.50, 0.55, 0.60, 0.65], [0.015, 0.030, 0.050], [2.5, 5.0, 8.0]):
-        object.__setattr__(cfg, "min_score", score)
-        object.__setattr__(cfg, "min_margin", margin)
-        object.__setattr__(cfg, "bm25_min", bm)
-        recall, reject = evaluate(engine, items, cfg)
-        rows.append((score, margin, bm, recall, reject))
-
-    rows.sort(key=lambda r: -(r[3] * 0.45 + r[4] * 0.55))
-    print(f"{'min_score':>9} {'margin':>7} {'bm25':>5} {'recall':>8} {'reject':>8} {'加权':>7}")
-    for s, m, b, rec, rej in rows[:12]:
-        print(f"{s:>9.2f} {m:>7.3f} {b:>5.1f} {rec:>7.1f}% {rej:>7.1f}% {rec*0.45+rej*0.55:>6.1f}")
+            [.50, .55, .60, .65], [.015, .030, .050], [2.5, 5.0, 8.0]):
+        engine.cfg = replace(cfg, min_score=score, min_margin=margin, bm25_min=bm)
+        summary = summarize([evaluate_one(it, engine.search(it["q"])[0], cfg.top_k)
+                             for it in data["items"]])
+        recall, reject = summary["recall_at_k"], summary["rejection_rate"]
+        rows.append((score, margin, bm, recall, reject, .45 * recall + .55 * reject))
+    print(f"dev | {len(data['items'])} 题 | K={cfg.top_k} | 仅给出建议，不修改应用参数")
+    print("min_score  margin  bm25  证据召回  负例拦截  加权")
+    for s, m, b, rec, rej, weight in sorted(rows, key=lambda r: -r[-1])[:12]:
+        print(f"{s:9.2f} {m:7.3f} {b:5.1f} {rec:8.1%} {rej:8.1%} {weight:8.1%}")
 
 
 if __name__ == "__main__":

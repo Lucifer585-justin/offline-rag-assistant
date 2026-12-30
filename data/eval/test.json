@@ -1,0 +1,723 @@
+{
+  "version": 2,
+  "source": "computer-organization-zh.pdf",
+  "split": "test",
+  "items": [
+    {
+      "id": "test-001",
+      "q": "组相联映射时标记要与哪些标记比较？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 106,
+          "anchor": "组号指定的所有标记"
+        }
+      ]
+    },
+    {
+      "id": "test-002",
+      "q": "高速缓存组相联检索的比较范围有多大？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 106,
+          "anchor": "组号指定的所有标记"
+        }
+      ]
+    },
+    {
+      "id": "test-003",
+      "q": "随机替换Cache行有什么不足？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 121,
+          "anchor": "降低了命中率"
+        }
+      ]
+    },
+    {
+      "id": "test-004",
+      "q": "硬件容易实现的随机换出算法牺牲了什么？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 121,
+          "anchor": "降低了命中率"
+        }
+      ]
+    },
+    {
+      "id": "test-005",
+      "q": "写回法什么时候更新主存？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 123,
+          "anchor": "换出时才写回"
+        }
+      ]
+    },
+    {
+      "id": "test-006",
+      "q": "Cache采用写回策略会立即同步内存吗？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 123,
+          "anchor": "换出时才写回"
+        }
+      ]
+    },
+    {
+      "id": "test-007",
+      "q": "写一次法何时要同时写入主存？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 125,
+          "anchor": "第一次写命中时"
+        }
+      ]
+    },
+    {
+      "id": "test-008",
+      "q": "写一次策略与普通写回相比首次写命中怎么处理？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 125,
+          "anchor": "第一次写命中时"
+        }
+      ]
+    },
+    {
+      "id": "test-009",
+      "q": "页式虚拟存储中页表的位置由什么寄存器指示？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 137,
+          "anchor": "页表基址寄存器"
+        }
+      ]
+    },
+    {
+      "id": "test-010",
+      "q": "每个进程的页表从哪里找到起始位置？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 137,
+          "anchor": "页表基址寄存器"
+        }
+      ]
+    },
+    {
+      "id": "test-011",
+      "q": "IA-32的分页部件做什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 151,
+          "anchor": "线性地址转换为物理地址"
+        }
+      ]
+    },
+    {
+      "id": "test-012",
+      "q": "MMU中线性地址由哪个部件转换为物理地址？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 151,
+          "anchor": "线性地址转换为物理地址"
+        }
+      ]
+    },
+    {
+      "id": "test-013",
+      "q": "MOV执行周期中ALU完成什么操作？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 217,
+          "anchor": "传送操作"
+        }
+      ]
+    },
+    {
+      "id": "test-014",
+      "q": "执行寄存器传送指令时OC让运算逻辑单元做什么？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 217,
+          "anchor": "传送操作"
+        }
+      ]
+    },
+    {
+      "id": "test-015",
+      "q": "ADD示例中R1和R2相加后结果放在哪里？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 221,
+          "anchor": "(R1)+(R2)"
+        }
+      ]
+    },
+    {
+      "id": "test-016",
+      "q": "RR型二地址加法例子的目标寄存器是哪一个？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 221,
+          "anchor": "(R1)+(R2)"
+        }
+      ]
+    },
+    {
+      "id": "test-017",
+      "q": "P151双总线数据通道中B总线的作用是什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 232,
+          "anchor": "B总线：输出总线"
+        }
+      ]
+    },
+    {
+      "id": "test-018",
+      "q": "双总线微操作示例里哪条总线负责输出？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 232,
+          "anchor": "B总线：输出总线"
+        }
+      ]
+    },
+    {
+      "id": "test-019",
+      "q": "微程序控制器原理中CPU内部划分为哪两部分？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 243,
+          "anchor": "控制部件和执行部件"
+        }
+      ]
+    },
+    {
+      "id": "test-020",
+      "q": "通过控制线相连的控制和执行两部分各做什么？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 243,
+          "anchor": "控制部件和执行部件"
+        }
+      ]
+    },
+    {
+      "id": "test-021",
+      "q": "微程序示例中R1为3、R2为5时结果送到哪？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 251,
+          "anchor": "ALU完成3+5"
+        }
+      ]
+    },
+    {
+      "id": "test-022",
+      "q": "微程序计算3加5的例子里哪个寄存器保存和？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 251,
+          "anchor": "ALU完成3+5"
+        }
+      ]
+    },
+    {
+      "id": "test-023",
+      "q": "微指令3中哪一位指示加法？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 260,
+          "anchor": "第10位+=1"
+        }
+      ]
+    },
+    {
+      "id": "test-024",
+      "q": "把R2和R3相加的微指令编码中加号控制位是第几位？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 260,
+          "anchor": "第10位+=1"
+        }
+      ]
+    },
+    {
+      "id": "test-025",
+      "q": "多个设备同时中断时CPU按什么顺序响应？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 385,
+          "anchor": "优先级高的优先处理"
+        }
+      ]
+    },
+    {
+      "id": "test-026",
+      "q": "中断请求同时到达时是先处理高优先级还是低优先级？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 385,
+          "anchor": "优先级高的优先处理"
+        }
+      ]
+    },
+    {
+      "id": "test-027",
+      "q": "8259简单屏蔽方式的屏蔽字是几位？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 389,
+          "anchor": "提供8位屏蔽字"
+        }
+      ]
+    },
+    {
+      "id": "test-028",
+      "q": "8259屏蔽字的某位被置位时对应IR线会怎样？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 389,
+          "anchor": "提供8位屏蔽字"
+        }
+      ]
+    },
+    {
+      "id": "test-029",
+      "q": "实模式的IVT表占据哪段内存？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 395,
+          "anchor": "1KB空间"
+        }
+      ]
+    },
+    {
+      "id": "test-030",
+      "q": "实模式下中断向量表从何处开始并占多大空间？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 395,
+          "anchor": "1KB空间"
+        }
+      ]
+    },
+    {
+      "id": "test-031",
+      "q": "DMA控制器开始操作时向谁提出请求？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 401,
+          "anchor": "向CPU发出DMA请求"
+        }
+      ]
+    },
+    {
+      "id": "test-032",
+      "q": "接管总线前DMA控制器要先向哪个部件申请？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 401,
+          "anchor": "向CPU发出DMA请求"
+        }
+      ]
+    },
+    {
+      "id": "test-033",
+      "q": "周期挪用发生访内冲突时谁优先？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 405,
+          "anchor": "规定DMA访内优先"
+        }
+      ]
+    },
+    {
+      "id": "test-034",
+      "q": "CPU和DMA同一周期访问内存怎么裁决？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 405,
+          "anchor": "规定DMA访内优先"
+        }
+      ]
+    },
+    {
+      "id": "test-035",
+      "q": "DMA传送后处理要校验什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 411,
+          "anchor": "校验送入内存"
+        }
+      ]
+    },
+    {
+      "id": "test-036",
+      "q": "DMA结束时中断服务程序如何确认送入内存的数据正确？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 411,
+          "anchor": "校验送入内存"
+        }
+      ]
+    },
+    {
+      "id": "test-037",
+      "q": "通道启动后从哪里取指令？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 423,
+          "anchor": "通道指令并执行"
+        }
+      ]
+    },
+    {
+      "id": "test-038",
+      "q": "CPU启动通道后谁负责读取并执行通道指令？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 423,
+          "anchor": "通道指令并执行"
+        }
+      ]
+    },
+    {
+      "id": "test-039",
+      "q": "IEEE1394连接的设备可以脱离PC组网吗？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 431,
+          "anchor": "不用PC介入"
+        }
+      ]
+    },
+    {
+      "id": "test-040",
+      "q": "哪种高速串行接口可让对等装置独立组成系统？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 431,
+          "anchor": "不用PC介入"
+        }
+      ]
+    },
+    {
+      "id": "test-041",
+      "q": "随机替换可能降低什么指标，写回法什么时候更新主存？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 121,
+          "anchor": "降低了命中率"
+        },
+        {
+          "page": 123,
+          "anchor": "换出时才写回"
+        }
+      ]
+    },
+    {
+      "id": "test-042",
+      "q": "页表基址由谁记录，IA-32分页单元把线性地址转成什么地址？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 137,
+          "anchor": "页表基址寄存器"
+        },
+        {
+          "page": 151,
+          "anchor": "线性地址转换为物理地址"
+        }
+      ]
+    },
+    {
+      "id": "test-043",
+      "q": "MOV和ADD示例里ALU分别做什么，ADD的结果写到哪里？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 217,
+          "anchor": "传送操作"
+        },
+        {
+          "page": 221,
+          "anchor": "(R1)+(R2)"
+        }
+      ]
+    },
+    {
+      "id": "test-044",
+      "q": "CPU的控制和执行部件通过什么连接，微程序示例3加5存入哪个寄存器？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 243,
+          "anchor": "控制部件和执行部件"
+        },
+        {
+          "page": 251,
+          "anchor": "ALU完成3+5"
+        }
+      ]
+    },
+    {
+      "id": "test-045",
+      "q": "8259简单屏蔽字长度和实模式IVT表空间各是多少？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 389,
+          "anchor": "提供8位屏蔽字"
+        },
+        {
+          "page": 395,
+          "anchor": "1KB空间"
+        }
+      ]
+    },
+    {
+      "id": "test-046",
+      "q": "DMA周期挪用访内冲突谁优先，传送完成后要校验哪些数据？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 405,
+          "anchor": "规定DMA访内优先"
+        },
+        {
+          "page": 411,
+          "anchor": "校验送入内存"
+        }
+      ]
+    },
+    {
+      "id": "test-047",
+      "q": "讲义实测的Intel 285K处理器TLB缺失率是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-048",
+      "q": "写回策略的课堂测验中有多少同学选错了？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-049",
+      "q": "课件对比了哪几款搭载骁龙8至尊版的手机的内存速度？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-050",
+      "q": "课程指定的Verilog微程序控制器仓库地址是什么？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-051",
+      "q": "这个课件给出的8088实验箱维修工单编号是什么？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-052",
+      "q": "老师用哪一版GCC编译了这份MIPS基准测试？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-053",
+      "q": "这份讲义给出的USB4认证费用是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-054",
+      "q": "IEEE1394接口实验的在线预约入口在哪里？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-055",
+      "q": "使用DMA的那台实验机的硬盘序列号是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-056",
+      "q": "课上参加总线仲裁实验的学生人数是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-057",
+      "q": "今天广州会下雨吗？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-058",
+      "q": "请介绍阿拉伯数字的起源？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-059",
+      "q": "卡尔曼滤波的观测矩阵表示什么？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-060",
+      "q": "如何用SQL统计酒店入住率？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-061",
+      "q": "微波炉加热面包要多久？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-062",
+      "q": "古典吉他怎样换弦？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-063",
+      "q": "大熊猫主要分布在哪些地区？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-064",
+      "q": "长跑前怎样安排热身？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-065",
+      "q": "如何区分定语从句和宾语从句？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "test-066",
+      "q": "营销中的用户留存率怎么算？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    }
+  ]
+}

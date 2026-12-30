@@ -1,0 +1,1471 @@
+{
+  "version": 2,
+  "source": "computer-organization-zh.pdf",
+  "split": "dev",
+  "items": [
+    {
+      "id": "dev-001",
+      "q": "存储器主要存放什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 31,
+          "anchor": "存放程序和数据"
+        }
+      ]
+    },
+    {
+      "id": "dev-002",
+      "q": "计算机用什么记忆设备保存程序与数据？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 31,
+          "anchor": "存放程序和数据"
+        }
+      ]
+    },
+    {
+      "id": "dev-003",
+      "q": "随机存储器的存取时间和物理位置有何关系？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 32,
+          "anchor": "物理位置无关"
+        }
+      ]
+    },
+    {
+      "id": "dev-004",
+      "q": "哪类存储器的访问耗时不取决于单元的位置？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 32,
+          "anchor": "物理位置无关"
+        }
+      ]
+    },
+    {
+      "id": "dev-005",
+      "q": "为什么设计分层存储体系？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 33,
+          "anchor": "速度和价格"
+        }
+      ]
+    },
+    {
+      "id": "dev-006",
+      "q": "存储器分级主要权衡哪两个因素？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 33,
+          "anchor": "速度和价格"
+        }
+      ]
+    },
+    {
+      "id": "dev-007",
+      "q": "SRAM存储元由什么构成？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 37,
+          "anchor": "一个触发器"
+        }
+      ]
+    },
+    {
+      "id": "dev-008",
+      "q": "静态存储元保存一位二进制使用哪种元件？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 37,
+          "anchor": "一个触发器"
+        }
+      ]
+    },
+    {
+      "id": "dev-009",
+      "q": "存储器芯片容量如何计算？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 39,
+          "anchor": "存储单元数×"
+        }
+      ]
+    },
+    {
+      "id": "dev-010",
+      "q": "已知单元总数与每单元位数怎样得到芯片总位数？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 39,
+          "anchor": "存储单元数×"
+        }
+      ]
+    },
+    {
+      "id": "dev-011",
+      "q": "用32K×1芯片构成32K×8的SRAM需要几片？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 41,
+          "anchor": "需要8片芯片"
+        }
+      ]
+    },
+    {
+      "id": "dev-012",
+      "q": "静态存储器32K深度不变从一位扩成一字节要多少芯片？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 41,
+          "anchor": "需要8片芯片"
+        }
+      ]
+    },
+    {
+      "id": "dev-013",
+      "q": "DRAM的RAS和CAS分别表示什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 53,
+          "anchor": "行/列选通信号"
+        }
+      ]
+    },
+    {
+      "id": "dev-014",
+      "q": "1M×4位动态存储芯片用哪些信号区分行地址和列地址？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 53,
+          "anchor": "行/列选通信号"
+        }
+      ]
+    },
+    {
+      "id": "dev-015",
+      "q": "为什么DRAM需要刷新？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 56,
+          "anchor": "存在漏电问题"
+        }
+      ]
+    },
+    {
+      "id": "dev-016",
+      "q": "动态存储元的漏电和破坏性读出需要怎样的维护操作？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 56,
+          "anchor": "存在漏电问题"
+        }
+      ]
+    },
+    {
+      "id": "dev-017",
+      "q": "CDRAM内部增加了什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 65,
+          "anchor": "小容量的SRAM"
+        }
+      ]
+    },
+    {
+      "id": "dev-018",
+      "q": "带高速缓存的动态存储芯片集成了哪种小容量存储器？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 65,
+          "anchor": "小容量的SRAM"
+        }
+      ]
+    },
+    {
+      "id": "dev-019",
+      "q": "EPROM采用什么方式擦除？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 71,
+          "anchor": "紫外光擦除"
+        }
+      ]
+    },
+    {
+      "id": "dev-020",
+      "q": "哪种可重复编程ROM用紫外线清除原内容？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 71,
+          "anchor": "紫外光擦除"
+        }
+      ]
+    },
+    {
+      "id": "dev-021",
+      "q": "FLASH编程操作默认存的是几？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 74,
+          "anchor": "默认存1"
+        }
+      ]
+    },
+    {
+      "id": "dev-022",
+      "q": "按讲义闪存控制栅编程时写入零还是一？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 74,
+          "anchor": "默认存1"
+        }
+      ]
+    },
+    {
+      "id": "dev-023",
+      "q": "32个字四模块交叉存储器的模块号取哪几位？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 81,
+          "anchor": "低2位用于选择模块"
+        }
+      ]
+    },
+    {
+      "id": "dev-024",
+      "q": "M0到M3交叉编址例子中选模块用地址的高位还是低位？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 81,
+          "anchor": "低2位用于选择模块"
+        }
+      ]
+    },
+    {
+      "id": "dev-025",
+      "q": "Cache行与主存块的长度关系如何？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 95,
+          "anchor": "行与块是等长"
+        }
+      ]
+    },
+    {
+      "id": "dev-026",
+      "q": "高速缓存的一行与内存的一个块包含的字数一样吗？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 95,
+          "anchor": "行与块是等长"
+        }
+      ]
+    },
+    {
+      "id": "dev-027",
+      "q": "8行Cache直接映射如何根据块号计算行号？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 101,
+          "anchor": "i=jmod8"
+        }
+      ]
+    },
+    {
+      "id": "dev-028",
+      "q": "256块主存映射到8行缓存时第j块放哪里？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 101,
+          "anchor": "i=jmod8"
+        }
+      ]
+    },
+    {
+      "id": "dev-029",
+      "q": "操作码位数一般取决于什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 161,
+          "anchor": "计算机指令系统的规模"
+        }
+      ]
+    },
+    {
+      "id": "dev-030",
+      "q": "OP字段长度与指令系统大小有什么关系？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 161,
+          "anchor": "计算机指令系统的规模"
+        }
+      ]
+    },
+    {
+      "id": "dev-031",
+      "q": "一地址指令的例子中AC充当什么角色？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 165,
+          "anchor": "隐含操作数"
+        }
+      ]
+    },
+    {
+      "id": "dev-032",
+      "q": "讲义中哪种指令格式隐含使用累加器？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 165,
+          "anchor": "隐含操作数"
+        }
+      ]
+    },
+    {
+      "id": "dev-033",
+      "q": "8088单字长指令包含哪些部分？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 169,
+          "anchor": "只有操作码"
+        }
+      ]
+    },
+    {
+      "id": "dev-034",
+      "q": "八位微型机的单字长指令有显式操作数吗？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 169,
+          "anchor": "只有操作码"
+        }
+      ]
+    },
+    {
+      "id": "dev-035",
+      "q": "MIPS的I型指令常数字段有多少位？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 171,
+          "anchor": "常数/address字段"
+        }
+      ]
+    },
+    {
+      "id": "dev-036",
+      "q": "R4000的I型格式用哪个字段提供立即数或访存地址？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 171,
+          "anchor": "常数/address字段"
+        }
+      ]
+    },
+    {
+      "id": "dev-037",
+      "q": "操作数的寻址方式是如何定义的？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 181,
+          "anchor": "有效地址EA"
+        }
+      ]
+    },
+    {
+      "id": "dev-038",
+      "q": "由指令地址码形成有效地址的过程叫什么？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 181,
+          "anchor": "有效地址EA"
+        }
+      ]
+    },
+    {
+      "id": "dev-039",
+      "q": "立即寻址需要计算EA吗？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 185,
+          "anchor": "不需要"
+        }
+      ]
+    },
+    {
+      "id": "dev-040",
+      "q": "指令字就包含数据时能不能直接取得操作数？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 185,
+          "anchor": "不需要"
+        }
+      ]
+    },
+    {
+      "id": "dev-041",
+      "q": "寄存器直接寻址时EA是什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 187,
+          "anchor": "寄存器编号R直接"
+        }
+      ]
+    },
+    {
+      "id": "dev-042",
+      "q": "直接使用寄存器编号作有效地址还需要转换吗？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 187,
+          "anchor": "寄存器编号R直接"
+        }
+      ]
+    },
+    {
+      "id": "dev-043",
+      "q": "相对寻址的EA怎么算？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 189,
+          "anchor": "EA=A+(PC)"
+        }
+      ]
+    },
+    {
+      "id": "dev-044",
+      "q": "PC和地址码A在相对寻址时怎样组合？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 189,
+          "anchor": "EA=A+(PC)"
+        }
+      ]
+    },
+    {
+      "id": "dev-045",
+      "q": "实模式1M内存分段时每段最大多大？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 191,
+          "anchor": "每个段的大小"
+        }
+      ]
+    },
+    {
+      "id": "dev-046",
+      "q": "段寻址示例中的一个段能否超过64K？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 191,
+          "anchor": "每个段的大小"
+        }
+      ]
+    },
+    {
+      "id": "dev-047",
+      "q": "二地址RS型指令的I字段表示什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 197,
+          "anchor": "间接寻址标志位"
+        }
+      ]
+    },
+    {
+      "id": "dev-048",
+      "q": "OP、R、I、X、D中哪个字段表示是否间接寻址？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 197,
+          "anchor": "间接寻址标志位"
+        }
+      ]
+    },
+    {
+      "id": "dev-049",
+      "q": "CPU的指令控制功能是什么？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 203,
+          "anchor": "程序的顺序控制"
+        }
+      ]
+    },
+    {
+      "id": "dev-050",
+      "q": "中央处理器保证程序按规定顺序执行属于哪项功能？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 203,
+          "anchor": "程序的顺序控制"
+        }
+      ]
+    },
+    {
+      "id": "dev-051",
+      "q": "CPU运算器能做哪些逻辑测试？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 205,
+          "anchor": "零值测试"
+        }
+      ]
+    },
+    {
+      "id": "dev-052",
+      "q": "比较两个值和检查是否为零由哪个CPU部件负责？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 205,
+          "anchor": "零值测试"
+        }
+      ]
+    },
+    {
+      "id": "dev-053",
+      "q": "CPU控制器由哪些部分组成？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 206,
+          "anchor": "时序产生器"
+        }
+      ]
+    },
+    {
+      "id": "dev-054",
+      "q": "除了PC和IR，控制器还包括哪些部件？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 206,
+          "anchor": "时序产生器"
+        }
+      ]
+    },
+    {
+      "id": "dev-055",
+      "q": "程序从什么地址开始执行？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 211,
+          "anchor": "程序入口地址"
+        }
+      ]
+    },
+    {
+      "id": "dev-056",
+      "q": "讲义中的程序执行过程第一步是什么？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 211,
+          "anchor": "程序入口地址"
+        }
+      ]
+    },
+    {
+      "id": "dev-057",
+      "q": "总线带宽如何根据数据量和时间计算？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 315,
+          "anchor": "传输的数据量"
+        }
+      ]
+    },
+    {
+      "id": "dev-058",
+      "q": "已知一次传输的字节数和耗时如何求吞吐率？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 315,
+          "anchor": "传输的数据量"
+        }
+      ]
+    },
+    {
+      "id": "dev-059",
+      "q": "64位数据总线如何减少布线？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 324,
+          "anchor": "多路复用方式"
+        }
+      ]
+    },
+    {
+      "id": "dev-060",
+      "q": "哪些数据线可以和32条地址线复用？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 324,
+          "anchor": "多路复用方式"
+        }
+      ]
+    },
+    {
+      "id": "dev-061",
+      "q": "接口在两个动态连接的部件间起什么作用？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 332,
+          "anchor": "转换器"
+        }
+      ]
+    },
+    {
+      "id": "dev-062",
+      "q": "广义的I/O设备适配器为什么能帮助部件交换信息？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 332,
+          "anchor": "转换器"
+        }
+      ]
+    },
+    {
+      "id": "dev-063",
+      "q": "在总线事务中存储器能当主方吗？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 335,
+          "anchor": "存储器只能是从方"
+        }
+      ]
+    },
+    {
+      "id": "dev-064",
+      "q": "哪个模块只能被动响应总线请求？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 335,
+          "anchor": "存储器只能是从方"
+        }
+      ]
+    },
+    {
+      "id": "dev-065",
+      "q": "计数器定时查询方式中BS为何值才开始计数？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 339,
+          "anchor": "让计数器开始计数"
+        }
+      ]
+    },
+    {
+      "id": "dev-066",
+      "q": "集中式仲裁收到BR后启动查询计数器需要什么条件？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 339,
+          "anchor": "让计数器开始计数"
+        }
+      ]
+    },
+    {
+      "id": "dev-067",
+      "q": "独立请求方式下每个设备需要哪一对线？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 341,
+          "anchor": "总线授权线BGi"
+        }
+      ]
+    },
+    {
+      "id": "dev-068",
+      "q": "BRi和BGi在集中式总线仲裁中各是什么信号？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 341,
+          "anchor": "总线授权线BGi"
+        }
+      ]
+    },
+    {
+      "id": "dev-069",
+      "q": "总线完成一次信息传送有哪五个过程？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 345,
+          "anchor": "状态返回"
+        }
+      ]
+    },
+    {
+      "id": "dev-070",
+      "q": "请求和仲裁完成后总线还需要经过哪些传输步骤？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 345,
+          "anchor": "状态返回"
+        }
+      ]
+    },
+    {
+      "id": "dev-071",
+      "q": "PC机和服务器主板框图列出的三级总线有哪些？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 350,
+          "anchor": "LEGACY总线"
+        }
+      ]
+    },
+    {
+      "id": "dev-072",
+      "q": "讲义的三级总线结构除了HOST和PCI还有哪一级？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 350,
+          "anchor": "LEGACY总线"
+        }
+      ]
+    },
+    {
+      "id": "dev-073",
+      "q": "CPU从输入设备读来的数据最后放在哪里？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 361,
+          "anchor": "放入寄存器"
+        }
+      ]
+    },
+    {
+      "id": "dev-074",
+      "q": "输入过程中CPU等数据有效后从哪条总线读取并送到哪里？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 361,
+          "anchor": "放入寄存器"
+        }
+      ]
+    },
+    {
+      "id": "dev-075",
+      "q": "DMA数据交换是否经过CPU？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 365,
+          "anchor": "不经过CPU"
+        }
+      ]
+    },
+    {
+      "id": "dev-076",
+      "q": "直接内存访问方式传送数据时由谁接管总线？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 365,
+          "anchor": "不经过CPU"
+        }
+      ]
+    },
+    {
+      "id": "dev-077",
+      "q": "程序查询接口的启动命令如何设置BS和RD？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 371,
+          "anchor": "BS触发器置1"
+        }
+      ]
+    },
+    {
+      "id": "dev-078",
+      "q": "在查询方式下设备选中后哪一个触发器被置零？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 371,
+          "anchor": "BS触发器置1"
+        }
+      ]
+    },
+    {
+      "id": "dev-079",
+      "q": "中断类型图把电源掉电归入哪类故障？",
+      "kind": "direct",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 381,
+          "anchor": "电源掉电"
+        }
+      ]
+    },
+    {
+      "id": "dev-080",
+      "q": "元件损坏和接触不良属于哪类中断原因？",
+      "kind": "rewrite",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 381,
+          "anchor": "电源掉电"
+        }
+      ]
+    },
+    {
+      "id": "dev-081",
+      "q": "存储器负责保存哪些内容，SRAM中最小的静态存储元能保存几位？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 31,
+          "anchor": "存放程序和数据"
+        },
+        {
+          "page": 37,
+          "anchor": "一个触发器"
+        }
+      ]
+    },
+    {
+      "id": "dev-082",
+      "q": "随机存储器的访问时间与位置是否相关，DRAM为什么还需要刷新？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 32,
+          "anchor": "物理位置无关"
+        },
+        {
+          "page": 56,
+          "anchor": "存在漏电问题"
+        }
+      ]
+    },
+    {
+      "id": "dev-083",
+      "q": "如何计算存储芯片容量，32K×1扩到32K×8要几片？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 39,
+          "anchor": "存储单元数×"
+        },
+        {
+          "page": 41,
+          "anchor": "需要8片芯片"
+        }
+      ]
+    },
+    {
+      "id": "dev-084",
+      "q": "DRAM的RAS和CAS有什么作用，CDRAM又增加了什么存储器？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 53,
+          "anchor": "行/列选通信号"
+        },
+        {
+          "page": 65,
+          "anchor": "小容量的SRAM"
+        }
+      ]
+    },
+    {
+      "id": "dev-085",
+      "q": "可用紫外光擦除的ROM叫什么，FLASH默认值是什么？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 71,
+          "anchor": "紫外光擦除"
+        },
+        {
+          "page": 74,
+          "anchor": "默认存1"
+        }
+      ]
+    },
+    {
+      "id": "dev-086",
+      "q": "Cache一行和主存一块长度是否一致，8行直接映射如何选择行？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 95,
+          "anchor": "行与块是等长"
+        },
+        {
+          "page": 101,
+          "anchor": "i=jmod8"
+        }
+      ]
+    },
+    {
+      "id": "dev-087",
+      "q": "OP位数取决于什么，MIPS的I型常数字段有几位？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 161,
+          "anchor": "计算机指令系统的规模"
+        },
+        {
+          "page": 171,
+          "anchor": "常数/address字段"
+        }
+      ]
+    },
+    {
+      "id": "dev-088",
+      "q": "立即寻址和相对寻址分别怎样处理有效地址？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 185,
+          "anchor": "不需要"
+        },
+        {
+          "page": 189,
+          "anchor": "EA=A+(PC)"
+        }
+      ]
+    },
+    {
+      "id": "dev-089",
+      "q": "一地址指令的隐含操作数和寄存器直接寻址的EA分别是什么？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 165,
+          "anchor": "隐含操作数"
+        },
+        {
+          "page": 187,
+          "anchor": "寄存器编号R直接"
+        }
+      ]
+    },
+    {
+      "id": "dev-090",
+      "q": "运算器可以做哪些逻辑测试，控制器由哪些部件组成？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 205,
+          "anchor": "零值测试"
+        },
+        {
+          "page": 206,
+          "anchor": "时序产生器"
+        }
+      ]
+    },
+    {
+      "id": "dev-091",
+      "q": "总线吞吐率怎样计算，64位数据线怎样与地址线复用？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 315,
+          "anchor": "传输的数据量"
+        },
+        {
+          "page": 324,
+          "anchor": "多路复用方式"
+        }
+      ]
+    },
+    {
+      "id": "dev-092",
+      "q": "存储器在总线中只能充当什么角色，独立请求仲裁用哪两种线？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 335,
+          "anchor": "存储器只能是从方"
+        },
+        {
+          "page": 341,
+          "anchor": "总线授权线BGi"
+        }
+      ]
+    },
+    {
+      "id": "dev-093",
+      "q": "总线信息传送分哪五步，计数器查询时BS满足什么条件才能启动？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 339,
+          "anchor": "让计数器开始计数"
+        },
+        {
+          "page": 345,
+          "anchor": "状态返回"
+        }
+      ]
+    },
+    {
+      "id": "dev-094",
+      "q": "DMA传送是否经过CPU，查询方式启动设备时RD如何变化？",
+      "kind": "multi",
+      "expect": "hit",
+      "evidence": [
+        {
+          "page": 365,
+          "anchor": "不经过CPU"
+        },
+        {
+          "page": 371,
+          "anchor": "BS触发器置1"
+        }
+      ]
+    },
+    {
+      "id": "dev-095",
+      "q": "这份讲义实测的锐龙9950X三级缓存命中率是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-096",
+      "q": "课程用哪款DDR5内存条测出了刷新功耗？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-097",
+      "q": "SRAM例题里八片芯片的采购单价是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-098",
+      "q": "讲义给出的英特尔酷睿14900K一级缓存延迟是多少纳秒？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-099",
+      "q": "Cache直接映射实验在本班电脑上的平均运行时间是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-100",
+      "q": "该课件记录的NVMe固态硬盘随机写实测速度是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-101",
+      "q": "用哪条Linux命令能查看本机的页表基址寄存器？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-102",
+      "q": "讲义推荐购买哪一款支持ECC的服务器内存？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-103",
+      "q": "课程使用的RISC-V仿真器下载链接是什么？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-104",
+      "q": "本课程CPU控制器实验的验收截止日期是哪天？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-105",
+      "q": "MIPS流水线作业的自动判题平台网址是什么？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-106",
+      "q": "给出作者对ARM Cortex-X4分支预测准确率的实测记录？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-107",
+      "q": "这份材料中的汇编示例用了哪个版本的Visual Studio编译？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-108",
+      "q": "实验室逻辑分析仪捕获的PCIe 5.0总线波形截图在哪一页？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-109",
+      "q": "8259中断实验的开发板具体售价是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-110",
+      "q": "这本教材统计的DMA传送实验及格率是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-111",
+      "q": "讲义里本学期输入输出接口实验的助教邮箱是什么？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-112",
+      "q": "讲义作者用什么型号的示波器测量总线带宽？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-113",
+      "q": "书中测评的苹果M4处理器缓存能耗是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-114",
+      "q": "该课程给出的三星DDR5量产芯片良品率是多少？",
+      "kind": "near",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-115",
+      "q": "北京故宫的开放时间怎么安排？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-116",
+      "q": "杜甫的登高写于哪一年？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-117",
+      "q": "怎样确定二次函数图像的顶点？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-118",
+      "q": "牛奶咖啡如何打发奶泡？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-119",
+      "q": "火星的公转周期是多久？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-120",
+      "q": "什么是边际消费倾向？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-121",
+      "q": "如何在Excel中制作透视表？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-122",
+      "q": "标准篮球场的长度是多少？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-123",
+      "q": "中文简历怎样描述实习经历？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-124",
+      "q": "冰岛的首都是哪里？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-125",
+      "q": "怎么计算等额本息月供？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-126",
+      "q": "莫扎特的出生地是哪里？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-127",
+      "q": "如何用CSS实现网格布局？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-128",
+      "q": "怎么辨认北斗七星？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-129",
+      "q": "国际象棋中兵如何升变？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-130",
+      "q": "法语里下午好怎样表达？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-131",
+      "q": "长江流经哪些省份？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-132",
+      "q": "光合作用的主要产物有哪些？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-133",
+      "q": "校园运动会的报名入口在哪里？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "dev-134",
+      "q": "常见的水彩画纸有哪几种纹理？",
+      "kind": "outside",
+      "expect": "miss",
+      "evidence": []
+    }
+  ]
+}

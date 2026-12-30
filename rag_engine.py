@@ -22,6 +22,8 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing, contextmanager
+from typing import Iterator
 import threading
 import time
 import urllib.error
@@ -31,6 +33,9 @@ from pathlib import Path
 import numpy as np
 
 from bm25 import BM25, rrf_fuse
+from retrieval_plan import retrieve_parts, split_question
+from neural_rank import DEPTH, rescore
+from cross_language import EnglishIndex, bilingual_search
 from config import Config
 from logger import get_logger
 
@@ -80,10 +85,16 @@ def clean_text(text: str) -> str:
     if not text:
         return ""
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u3000", " ")
-    text = re.sub(r"(?m)^\s*(?:[-—–]\s*)?\d{1,4}\s*(?:[-—–])?\s*$", "", text)
+    # Standalone numbers can be table headers, amounts or model parameters.
+    # Only strip explicit page markers; an occasional bare footer is less costly.
+    text = re.sub(r"(?m)^[ \t]*[-—–][ \t]*\d{1,4}[ \t]*[-—–][ \t]*$", "", text)
     text = re.sub(r"(?m)^\s*第\s*\d+\s*页\s*$", "", text)
-    text = re.sub(r"(?<=[^\n。！？；：\.\!\?;:])\n(?=[\u4e00-\u9fff])", "", text)
-    text = re.sub(r"[ \t]{2,}", " ", text)
+    # Keep row boundaries and empty fields when cleaning Markdown and TSV.
+    if re.search(r"(?m)^[^\n]*[|\t][^\n]*[|\t]", text):
+        text = re.sub(r" {2,}", " ", text)
+    else:
+        text = re.sub(r"(?<=[^\n。！？；：\.\!\?;:])\n(?=[\u4e00-\u9fff])", "", text)
+        text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
@@ -150,6 +161,7 @@ class RAGEngine:
         self._matrix: np.ndarray | None = None
         self._rows: list[dict] = []
         self._bm25: BM25 | None = None
+        self._english = None
         self._dim = 0
         self._error: str | None = None
 
@@ -170,11 +182,14 @@ class RAGEngine:
         con.commit()
 
     # ------------------------------------------------------------------ 基础
-    def _conn(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.db_path, timeout=15, check_same_thread=False)
-        con.row_factory = sqlite3.Row
-        con.execute("PRAGMA journal_mode=WAL")
-        return con
+    @contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
+        # sqlite3's own context manager commits or rolls back but never closes.
+        with closing(sqlite3.connect(self.db_path, timeout=15, check_same_thread=False)) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("PRAGMA journal_mode=WAL")
+            with con:
+                yield con
 
     # ------------------------------------------------------------------ 载入
     def reload(self) -> None:
@@ -189,6 +204,7 @@ class RAGEngine:
 
                 if not rows:
                     self._matrix, self._rows, self._bm25, self._dim = None, [], None, 0
+                    self._english = None
                     self._error = "知识库为空，请先上传文档"
                     return
 
@@ -207,6 +223,7 @@ class RAGEngine:
                 norms[norms == 0] = 1.0
                 self._matrix = matrix / norms
                 self._rows = metas
+                self._english = EnglishIndex(metas) if self.cfg.bilingual else None
                 self._dim = matrix.shape[1]
 
                 self._bm25 = BM25()
@@ -359,19 +376,38 @@ class RAGEngine:
 
     # ------------------------------------------------------------------ 检索
     def search(self, query: str, top_k: int | None = None,
-               min_score: float | None = None) -> tuple[list[dict], float]:
+               min_score: float | None = None, *, allow_split: bool = True,
+               rerank: bool | None = None, trace=None) -> tuple[list[dict], float]:
         """
         混合检索：向量 Top-N + BM25 Top-N → RRF 融合 → 取 top_k。
         阈值与区分度判据仍基于**向量分数**（语义相关性更接近"能不能答"）。
         """
         top_k = top_k or self.cfg.top_k
         thr = self.cfg.min_score if min_score is None else min_score
+        use_rank = self.cfg.rerank if rerank is None else rerank
+        folder = self.cfg.rerank_dir if use_rank else None
+        trace = {} if trace is None else trace
+        trace.clear()
+        trace["state"] = "skipped" if use_rank else "off"
 
         with self._lock:
             if self._matrix is None or not self._rows:
                 return [], 0.0
             matrix, rows, bm25 = self._matrix, self._rows, self._bm25
+            english = self._english
 
+        parts = split_question(query) if allow_split and self.cfg.multi_query else []
+        if english and self.cfg.bilingual:
+            result = bilingual_search(english, query, parts, self.embed, matrix, rows, bm25,
+                                      top_k, thr, self.cfg.bm25_min, folder, trace)
+            if result is not None:
+                return result
+        if parts:
+            vectors = self.embed([query, *parts])
+            if vectors.shape != (len(parts) + 1, matrix.shape[1]):
+                raise RAGError("子问题向量数量或维度与知识库不一致，请检查向量模型")
+            return retrieve_parts(parts, vectors, matrix, rows, bm25, top_k, thr, self.cfg.bm25_min,
+                                  folder, trace)
         q = self.embed([query])[0]
         if q.shape[0] != matrix.shape[1]:
             raise RAGError(f"问题向量维度 {q.shape[0]} 与库 {matrix.shape[1]} 不一致，请重建知识库")
@@ -387,10 +423,12 @@ class RAGEngine:
         b_idx = np.argsort(-bm_scores)[:cand].tolist()
         fused = rrf_fuse([v_idx, b_idx])
 
-        ranked = sorted(fused.items(), key=lambda kv: -kv[1])[:top_k]
+        ranked = sorted(fused.items(), key=lambda kv: -kv[1])
 
         hits = []
-        for i, fscore in ranked:
+        extras = []
+        limit = max(top_k, DEPTH) if use_rank else top_k
+        for pos, (i, fscore) in enumerate(ranked[:limit]):
             vs = float(vec_scores[i])
             bs = float(bm_scores[i])
             # 双通道放行：语义过阈值 OR 关键词强命中。
@@ -406,7 +444,7 @@ class RAGEngine:
             row["bm25"] = round(bs, 3)
             row["rrf"] = round(fscore, 5)
             row["kw"] = kw_strong
-            hits.append(row)
+            (hits if pos < top_k else extras).append(row)
 
         best = float(vec_scores.max()) if len(vec_scores) else 0.0
         if not hits:
@@ -420,7 +458,6 @@ class RAGEngine:
                 log.info("单段擦线且无关键词命中，判为噪声：score=%.3f bm25=%.2f",
                          h["score"], h["bm25"])
                 return [], best
-            return hits, best
 
         # 多 hit 时看区分度：分数扁平且关键词也不强 = 没有真正匹配。
         # 注意：只有"来自不同页/不同文档"的命中才参与判定 ——
@@ -433,6 +470,14 @@ class RAGEngine:
                 log.info("检索区分度不足，判为噪声：margin=%.4f best=%.3f", margin, hits[0]["score"])
                 return [], best
 
+        # Keep V0.4 admission and margin decisions independent of cross-encoder logits.
+        if use_rank and 1 < len(hits) + len(extras) and top_k <= DEPTH:
+            pool = hits + extras
+            scores = rescore(folder, [(query, h["text"]) for h in pool], trace)
+            if scores is not None:
+                for h, score in zip(pool, scores):
+                    h["logit"] = round(score, 5)
+                hits = sorted(pool, key=lambda h: -h["logit"])[:top_k]
         return hits, best
 
     # ------------------------------------------------------------------ 原文

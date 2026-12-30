@@ -1,0 +1,34 @@
+{
+  "berkshire-2024.pdf": {
+    "url": "https://www.berkshirehathaway.com/news/feb2225.pdf",
+    "sha256": "b5e7df5631ad6658e64f4f1d110b685d149be526d51f6c48b1e26416f4db8d52"
+  },
+  "berkshire-2023.pdf": {
+    "url": "https://www.berkshirehathaway.com/news/feb2424.pdf",
+    "sha256": "263621f672a73b7e633805839a7fea5d3f7ac4d720002e8ddfc05f438e7ef97a"
+  },
+  "attention.pdf": {
+    "url": "https://arxiv.org/pdf/1706.03762",
+    "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+  },
+  "bert.pdf": {
+    "url": "https://arxiv.org/pdf/1810.04805",
+    "sha256": "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e"
+  },
+  "CybergyHoldingsInc.pdf": {
+    "url": "https://huggingface.co/datasets/theatticusproject/cuad/resolve/a3c393f5d103fd0c516374e4fdff676c8176dcb1/CUAD_v1/full_contract_pdf/Part_I/Affiliate_Agreements/CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate%20Agreement.pdf",
+    "sha256": "5ff941d3f3f1b098af57818d5b78fb6226a9f2abe6e910f6e22cdaab95a4f3bd"
+  },
+  "LinkPlusCorp.pdf": {
+    "url": "https://huggingface.co/datasets/theatticusproject/cuad/resolve/a3c393f5d103fd0c516374e4fdff676c8176dcb1/CUAD_v1/full_contract_pdf/Part_I/Affiliate_Agreements/LinkPlusCorp_20050802_8-K_EX-10_3240252_EX-10_Affiliate%20Agreement.pdf",
+    "sha256": "d3d4d0b6fae30ae4bc84d85ec30b745433e43f00d2aaab1487839a56eea2069c"
+  },
+  "SteelVaultCorp.pdf": {
+    "url": "https://huggingface.co/datasets/theatticusproject/cuad/resolve/a3c393f5d103fd0c516374e4fdff676c8176dcb1/CUAD_v1/full_contract_pdf/Part_I/Affiliate_Agreements/SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate%20Agreement.pdf",
+    "sha256": "188efe38ab1c503183e853ee80857ec2b14cb8e3b3c4b7b770ed64d7ebee8e50"
+  },
+  "SouthernStarEnergyInc.pdf": {
+    "url": "https://huggingface.co/datasets/theatticusproject/cuad/resolve/a3c393f5d103fd0c516374e4fdff676c8176dcb1/CUAD_v1/full_contract_pdf/Part_I/Affiliate_Agreements/SouthernStarEnergyInc_20051202_SB-2A_EX-9_801890_EX-9_Affiliate%20Agreement.pdf",
+    "sha256": "a424f4fcda1f1123a7e8948f8ca00f5ce854455acf10fc12986adf8ab675c041"
+  }
+}

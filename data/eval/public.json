@@ -1,0 +1,362 @@
+{
+  "version": 2,
+  "split": "public",
+  "items": [
+    {
+      "id": "public-1",
+      "kind": "财报",
+      "q": "Berkshire 在2024年全年用于回购股票的金额是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 2,
+          "anchor": "$2.9 billion to repurchase Berkshire shares"
+        }
+      ]
+    },
+    {
+      "id": "public-2",
+      "kind": "财报",
+      "q": "Berkshire 在2023年全年用于回购股票的金额是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2023.pdf",
+          "page": 2,
+          "anchor": "approximately $9.2 billion"
+        }
+      ]
+    },
+    {
+      "id": "public-3",
+      "kind": "财报",
+      "q": "Berkshire 2024年归属于股东的净利润是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 1,
+          "anchor": "$ 88,995"
+        }
+      ]
+    },
+    {
+      "id": "public-4",
+      "kind": "财报",
+      "q": "Berkshire 2024年全年 operating earnings 是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 1,
+          "anchor": "47,437"
+        }
+      ]
+    },
+    {
+      "id": "public-5",
+      "kind": "财报",
+      "q": "Berkshire 2024年每股 B 类股票的净收益是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 1,
+          "anchor": "$ 41.27"
+        }
+      ]
+    },
+    {
+      "id": "public-6",
+      "kind": "财报",
+      "q": "Berkshire 2023年末保险浮存金是多少，Berkshire 2024年末保险浮存金是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2023.pdf",
+          "page": 2,
+          "anchor": "$169 billion"
+        },
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 2,
+          "anchor": "$171 billion"
+        }
+      ]
+    },
+    {
+      "id": "public-7",
+      "kind": "财报",
+      "q": "Berkshire 2023年用于回购股票的金额是多少，Berkshire 2024年用于回购股票的金额是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2023.pdf",
+          "page": 2,
+          "anchor": "approximately $9.2 billion"
+        },
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 2,
+          "anchor": "$2.9 billion to repurchase Berkshire shares"
+        }
+      ]
+    },
+    {
+      "id": "public-8",
+      "kind": "财报",
+      "q": "Berkshire 2027年全年回购了多少股票？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-9",
+      "kind": "财报",
+      "q": "Berkshire 在2024年回购股票支付给券商的佣金是多少？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-10",
+      "kind": "财报",
+      "q": "Berkshire 在2024年宣布收购 X900 公司的成交价是多少？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-11",
+      "kind": "论文",
+      "q": "Transformer 的 multi-head attention 并行使用几个头？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "attention.pdf",
+          "page": 5,
+          "anchor": "h = 8 parallel attention layers"
+        }
+      ]
+    },
+    {
+      "id": "public-12",
+      "kind": "论文",
+      "q": "Attention Is All You Need 的训练用了什么 GPU，多少块？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "attention.pdf",
+          "page": 7,
+          "anchor": "8 NVIDIA P100 GPUs"
+        }
+      ]
+    },
+    {
+      "id": "public-13",
+      "kind": "论文",
+      "q": "Transformer 学习率公式中 warmup_steps 取值是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "attention.pdf",
+          "page": 7,
+          "anchor": "warmup_steps = 4000"
+        }
+      ]
+    },
+    {
+      "id": "public-14",
+      "kind": "论文",
+      "q": "BERT LARGE 的参数总数是多少？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "bert.pdf",
+          "page": 3,
+          "anchor": "Total Parameters=340M"
+        }
+      ]
+    },
+    {
+      "id": "public-15",
+      "kind": "论文",
+      "q": "BERT 预训练随机选取多少比例的 WordPiece 用于预测？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "bert.pdf",
+          "page": 4,
+          "anchor": "15% of all WordPiece"
+        }
+      ]
+    },
+    {
+      "id": "public-16",
+      "kind": "论文",
+      "q": "BERT 预训练数据中的英文维基百科有多少词？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "bert.pdf",
+          "page": 5,
+          "anchor": "English Wikipedia (2,500M words)"
+        }
+      ]
+    },
+    {
+      "id": "public-17",
+      "kind": "论文",
+      "q": "Transformer 训练用了几块 GPU，BERT BASE 训练用了几块 Cloud TPU？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "attention.pdf",
+          "page": 7,
+          "anchor": "8 NVIDIA P100 GPUs"
+        },
+        {
+          "source": "bert.pdf",
+          "page": 13,
+          "anchor": "4 Cloud TPUs"
+        }
+      ]
+    },
+    {
+      "id": "public-18",
+      "kind": "论文",
+      "q": "BERT X900 的参数总数是多少？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-19",
+      "kind": "论文",
+      "q": "Transformer 论文披露的 GPU 采购单价是多少？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-20",
+      "kind": "论文",
+      "q": "BERT 论文中 GPT-4 的准确率是多少？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-21",
+      "kind": "合同",
+      "q": "LKPL 协议里 AMR Product Suites 的独家销售对象是谁？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "LinkPlusCorp.pdf",
+          "page": 3,
+          "anchor": "AMR Product Suites to Datamatic LTD"
+        }
+      ]
+    },
+    {
+      "id": "public-22",
+      "kind": "合同",
+      "q": "LinkPlus 协议中的款项逾期多久开始计息？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "LinkPlusCorp.pdf",
+          "page": 4,
+          "anchor": "thirty (30) days after their due date"
+        }
+      ]
+    },
+    {
+      "id": "public-23",
+      "kind": "合同",
+      "q": "Birch First 和 Mount Knowledge 的协议适用哪个州的法律？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "CybergyHoldingsInc.pdf",
+          "page": 13,
+          "anchor": "State of Nevada and shall be governed by"
+        }
+      ]
+    },
+    {
+      "id": "public-24",
+      "kind": "合同",
+      "q": "Birch First 与 Mount Knowledge 的协议签于哪一天？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "CybergyHoldingsInc.pdf",
+          "page": 1,
+          "anchor": "Dated: May 8, 2014"
+        }
+      ]
+    },
+    {
+      "id": "public-25",
+      "kind": "合同",
+      "q": "Equidata 协议适用哪个州的法律？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "SteelVaultCorp.pdf",
+          "page": 4,
+          "anchor": "laws of the State of Virginia"
+        }
+      ]
+    },
+    {
+      "id": "public-26",
+      "kind": "合同",
+      "q": "element 5 对广告材料的使用授权是独家的吗，可以撤销吗？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "SouthernStarEnergyInc.pdf",
+          "page": 5,
+          "anchor": "non-exclusive, revocable right"
+        }
+      ]
+    },
+    {
+      "id": "public-27",
+      "kind": "合同",
+      "q": "Equidata 协议适用哪个州的法律，Birch First 与 Mount Knowledge 的协议适用哪个州的法律？",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "SteelVaultCorp.pdf",
+          "page": 4,
+          "anchor": "laws of the State of Virginia"
+        },
+        {
+          "source": "CybergyHoldingsInc.pdf",
+          "page": 13,
+          "anchor": "State of Nevada and shall be governed by"
+        }
+      ]
+    },
+    {
+      "id": "public-28",
+      "kind": "合同",
+      "q": "Equidata 在2029年签订的补充协议适用哪个州的法律？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-29",
+      "kind": "合同",
+      "q": "LinkPlus 的 AMR Product Suites 合同规定的比特币付款地址是什么？",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "public-30",
+      "kind": "合同",
+      "q": "Birch First 与 Mount Knowledge 签约时约定的碳排放上限是多少？",
+      "expect": "miss",
+      "evidence": []
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "version": 2,
+  "split": "transfer",
+  "items": [
+    {
+      "id": "transfer-1",
+      "q": "Berkshire 2024年第四季度每股 B 类股票的净收益是多少？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2024.pdf",
+          "page": 1,
+          "anchor": "$ 9.13"
+        }
+      ]
+    },
+    {
+      "id": "transfer-2",
+      "q": "Berkshire 2023年 A 类股全年每股净收益是多少？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2023.pdf",
+          "page": 1,
+          "anchor": "$ 66,412"
+        }
+      ]
+    },
+    {
+      "id": "transfer-3",
+      "q": "Berkshire 2022年 B 类股全年每股亏损多少？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "berkshire-2023.pdf",
+          "page": 1,
+          "anchor": "$ (10.33)"
+        }
+      ]
+    },
+    {
+      "id": "transfer-4",
+      "q": "BERT LARGE 训练使用了多少个 Cloud TPU？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "bert.pdf",
+          "page": 13,
+          "anchor": "16 Cloud TPUs"
+        }
+      ]
+    },
+    {
+      "id": "transfer-5",
+      "q": "BERT 预训练使用的 BooksCorpus 有多少词？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "bert.pdf",
+          "page": 5,
+          "anchor": "800M words"
+        }
+      ]
+    },
+    {
+      "id": "transfer-6",
+      "q": "LinkPlus 协议规定的逾期付款年利率是多少？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "LinkPlusCorp.pdf",
+          "page": 4,
+          "anchor": "twelve percent"
+        }
+      ]
+    },
+    {
+      "id": "transfer-7",
+      "q": "Equidata 收到争议后最迟多少天内开始仲裁听证？",
+      "kind": "补充验证",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "SteelVaultCorp.pdf",
+          "page": 2,
+          "anchor": "25 calendar days"
+        }
+      ]
+    },
+    {
+      "id": "transfer-8",
+      "q": "Berkshire 2024年第二季度每股 B 类股票净收益是多少？",
+      "kind": "补充验证",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "transfer-9",
+      "q": "BERT 的训练电费是多少美元？",
+      "kind": "补充验证",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "transfer-10",
+      "q": "Equidata 的争议仲裁申请费是多少？",
+      "kind": "补充验证",
+      "expect": "miss",
+      "evidence": []
+    }
+  ]
+}

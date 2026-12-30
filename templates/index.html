@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Offline RAG Assistant · 本地知识库助教</title>
+<title>Offline RAG Assistant V0.7 · 本地知识库助手</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 grid place-items-center font-bold text-white">R</div>
         <div class="min-w-0">
-          <div class="text-sm font-semibold truncate">Offline RAG Assistant</div>
+          <div class="text-sm font-semibold truncate">Offline RAG Assistant · V0.7</div>
           <div class="text-[11px] text-slate-500 truncate">{{ model }} · {{ embed_model }}</div>
         </div>
       </div>
@@ -135,6 +135,10 @@
     <div id="log" class="flex-1 overflow-y-auto px-4 py-5 space-y-4"></div>
 
     <footer class="border-t border-line bg-ink-800/80 backdrop-blur p-3">
+      <label class="flex items-center gap-2 max-w-3xl mx-auto text-xs text-slate-400 mb-2">
+        <input id="rerank" type="checkbox" {% if rerank_default %}checked{% endif %}>
+        本地重排序 · 用 CPU 复核候选片段，首次加载较慢
+      </label>
       <div class="flex items-end gap-2 max-w-3xl mx-auto">
         <textarea id="q" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"
                   class="flex-1 resize-none bg-ink-700 border border-line rounded-xl px-3.5 py-2.5 text-sm
@@ -241,6 +245,45 @@ function addMessage(role, text = '') {
   return bubble;
 }
 
+function addReview(bubble, checks, sources) {
+  if (!checks.length) return;
+  const panel = document.createElement('details');
+  panel.className = 'mt-3 border-t border-line pt-2 text-xs text-slate-300';
+  const flagged = c => ['invalid','missing','mismatch'].includes(c.status);
+  const problems = checks.filter(flagged).length;
+  const summary = document.createElement('summary');
+  summary.className = 'cursor-pointer font-medium ' + (problems ? 'text-amber-300' : 'text-sky-300');
+  summary.textContent = '逐句核对 · ' + checks.length + ' 条' +
+    (problems ? ' · ' + problems + ' 条需留意' : ' · 展开查看依据');
+  panel.appendChild(summary);
+  for (const c of checks) {
+    const row = document.createElement('div');
+    row.className = 'mt-2 rounded-lg bg-black/20 p-2 leading-relaxed';
+    const claim = document.createElement('div');
+    claim.textContent = c.claim;
+    row.appendChild(claim);
+    const hint = document.createElement('span');
+    hint.className = flagged(c) ? 'text-amber-300' : 'text-slate-400';
+    hint.textContent = c.reason;
+    row.appendChild(hint);
+    for (const n of c.refs) {
+      const s = sources[n-1];
+      if (!s) continue;
+      const btn = document.createElement('button');
+      btn.className = 'ml-2 underline text-sky-300';
+      btn.textContent = '查看原文 [' + n + ']';
+      btn.onclick = () => openSource(s);
+      row.appendChild(btn);
+    }
+    panel.appendChild(row);
+  }
+  const note = document.createElement('div');
+  note.className = 'mt-2 text-slate-400';
+  note.textContent = '仅检查编号、文字和部分字段。相同文字也可能漏掉前提，请核实主体、否定和例外。';
+  panel.appendChild(note);
+  bubble.appendChild(panel);
+}
+
 function addSources(list) {
   if (!list || !list.length) return;
   const row = document.createElement('div');
@@ -252,6 +295,7 @@ function addSources(list) {
     chip.title = (s.preview || '') + '\n点击查看原文';
     chip.textContent = `[${s.n}] ${s.source}${s.page ? ' p' + s.page : ''} · ${s.score}`;
     chip.onclick = () => openSource(s);
+    if (s.part_ids?.length) chip.textContent += ' · 问' + s.part_ids.join('、');
     row.appendChild(chip);
   });
   logEl.lastElementChild.querySelector('.md')?.appendChild(row);
@@ -427,7 +471,7 @@ async function send() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text })
+      body: JSON.stringify({ message: text, review: true, rerank: document.getElementById('rerank').checked })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
@@ -436,16 +480,32 @@ async function send() {
 
     let sources = [];
     const rawSources = res.headers.get('X-Sources');
-    if (rawSources) { try { sources = JSON.parse(atob(rawSources)); } catch (e) {} }
+    if (rawSources) {
+      try {
+        const bytes = Uint8Array.from(atob(rawSources), c => c.charCodeAt(0));
+        sources = JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) { console.warn('无法读取引用信息', e); }
+    }
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
-    let full = '', lastPaint = 0;
+    let full = '', lastPaint = 0, pending = '', checks = [];
+    const reviewed = (res.headers.get('Content-Type') || '').includes('application/x-ndjson');
 
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      full += decoder.decode(value, { stream: true });
+      const chunk = decoder.decode(value, { stream: true });
+      if (reviewed) {
+        const lines = (pending + chunk).split('\n');
+        pending = lines.pop();
+        for (const line of lines) {
+          if (!line) continue;
+          const event = JSON.parse(line);
+          full += event.delta || '';
+          if (event.checks) checks = event.checks;
+        }
+      } else full += chunk;
       // 流式渲染节流：每 80ms 重渲染一次，避免每个 token 都跑一遍 marked
       const now = performance.now();
       if (now - lastPaint > 80) {
@@ -457,16 +517,35 @@ async function send() {
     bubble.classList.remove('cursor');
     bubble.replaceChildren(renderMarkdown(full));
 
-    if (full.startsWith('知识库中未找到相关内容')) {
+    const evidence = res.headers.get('X-Evidence');
+    const ctx = JSON.parse(res.headers.get('X-Ctx') || '{}');
+    const rank = ctx.rerank || {};
+    const status = {
+      applied: '已重排 ' + rank.pairs + ' 对 · ' + Math.round(rank.ms) + ' ms · ',
+      fallback: '重排不可用，已使用原排序 · ',
+      skipped: '本次未执行重排 · '
+    };
+    const prefix = (ctx.contract_answer ? '条款取值 · ' : '') + (ctx.table_answer ? '表格取值 · ' : '') + (ctx.bilingual ? '中英检索 · ' : '') +
+      (ctx.part_count > 1 ? ctx.part_count + ' 个子问题 · ' : '') + (status[rank.state] || '');
+    if (evidence === 'insufficient' || full.startsWith('知识库中未找到相关内容')) {
       bubble.classList.add('border-amber-500/40', 'bg-amber-500/5');
     }
     addSources(sources);
-    addMeta(`本地推理 · ${(performance.now() - t0).toFixed(1)}s` +
-            (sources.length ? ` · 命中 ${sources.length} 段` : ' · 未命中知识库'));
+    addReview(bubble, checks, sources);
+    const labels = {
+      empty: '未检索到材料 · 未调用生成模型',
+      insufficient: '证据不足 · 未调用生成模型',
+      candidate: `已检查 ${sources.length} 段 · 请核对引用`,
+      disabled: `命中 ${sources.length} 段 · 证据检查已关闭`,
+      history: '对话记忆',
+      plain: '普通对话 · 知识库未就绪'
+    };
+    addMeta(prefix + (labels[evidence] || '本地问答') + ` · ${((performance.now() - t0) / 1000).toFixed(2)} 秒`);
     refreshStats();
   } catch (e) {
     bubble.classList.remove('cursor');
-    bubble.innerHTML = `<span class="text-rose-300">请求失败：${e.message}</span>`;
+    bubble.classList.add('text-rose-300');
+    bubble.textContent = '请求失败：' + e.message;
   } finally {
     busy = false; sendBtn.disabled = false; inputEl.focus();
   }
@@ -501,9 +580,9 @@ overlay.onclick = () => toggleSidebar(false);
 function greet() {
   addMessage('assistant',
     '我是运行在这台电脑上的本地模型：可以查 `data/docs` 里的知识库，也会记住这次对话。' +
-    '网络已断开，所有推理都在本机 GPU 上完成。\n\n' +
+    '我会在回答前检查资料。若缺少你问的具体信息，我会说明原因。\n\n' +
     '**手机上**点左上角 ☰ 打开知识库面板，可以上传 PDF 或查看已入库的文档。\n\n' +
-    '试着问一个教材里的问题，或者上传一份 PDF。');
+    '试着问一个资料里的问题，或者上传一份 PDF。');
 }
 
 (async function boot() {

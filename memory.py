@@ -18,6 +18,8 @@ memory.py — 会话记忆（SQLite）
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing, contextmanager
+from typing import Iterator
 import time
 import uuid
 from pathlib import Path
@@ -53,12 +55,14 @@ class SessionStore:
         log.info("会话存储就绪 → %s", self.db_path)
 
     # ------------------------------------------------------------------ 基础
-    def _conn(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.db_path, timeout=10, check_same_thread=False)
-        con.row_factory = sqlite3.Row
-        # WAL 模式：读写不互相阻塞，多个请求同时进来时体验更好
-        con.execute("PRAGMA journal_mode=WAL")
-        return con
+    @contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
+        # sqlite3's own context manager commits or rolls back but never closes.
+        with closing(sqlite3.connect(self.db_path, timeout=10, check_same_thread=False)) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("PRAGMA journal_mode=WAL")
+            with con:
+                yield con
 
     # ------------------------------------------------------------------ 会话
     @staticmethod

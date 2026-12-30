@@ -14,8 +14,9 @@ config.py — 全局配置
     RESERVE_OUTPUT       输出预留 token    默认 1200
     RAG_TOP_K            检索条数          默认 3
     RAG_MIN_SCORE        相似度阈值        默认 0.55
-    RAG_MIN_MARGIN       最小分差          默认 0.015
-    RAG_BM25_MIN         BM25 绝对门槛     默认 8.0
+    RAG_EVIDENCE_GATE    生成前证据检查    默认开启，设为 0 关闭
+    RAG_MULTI_QUERY      复合问题拆解检索  默认开启，设为 0 关闭
+    RAG_BILINGUAL        中英术语检索      默认开启，设为 0 关闭
     CHUNK_SIZE           切块字数          默认 500
     CHUNK_OVERLAP        重叠字数          默认 100
     WEB_HOST/WEB_PORT    Flask 绑定        默认 0.0.0.0:5000
@@ -91,6 +92,11 @@ class Config:
 
     # ---- 日志 ----
     log_level: str
+    evidence_gate: bool = True
+    multi_query: bool = True
+    rerank: bool = False
+    bilingual: bool = True
+    rerank_dir: Path = BASE_DIR / "models" / "bge-reranker-base"
 
     @property
     def prompt_budget(self) -> int:
@@ -134,6 +140,11 @@ class Config:
             port=_env_int("WEB_PORT", 5000),
             max_upload_mb=_env_int("MAX_UPLOAD_MB", 50),
             log_level=_env_str("LOG_LEVEL", "INFO").upper(),
+            evidence_gate=_env_str("RAG_EVIDENCE_GATE", "1").lower() not in {"0", "off", "false", "no"},
+            multi_query=_env_str("RAG_MULTI_QUERY", "1").lower() not in {"0", "off", "false", "no"},
+            rerank=_env_str("RAG_RERANK", "0").lower() in {"1", "on", "true", "yes"},
+            bilingual=_env_str("RAG_BILINGUAL", "1").lower() not in {"0", "off", "false", "no"},
+            rerank_dir=Path(_env_str("RAG_RERANK_DIR", str(root / "models" / "bge-reranker-base"))),
         )
         for d in (cfg.data_dir, cfg.docs_dir, cfg.db_dir, cfg.log_dir):
             d.mkdir(parents=True, exist_ok=True)
@@ -154,6 +165,10 @@ class Config:
             "prompt_budget": self.prompt_budget,
             "top_k": self.top_k,
             "min_score": self.min_score,
+            "evidence_gate": self.evidence_gate,
+            "multi_query": self.multi_query,
+            "rerank": self.rerank,
+            "bilingual": self.bilingual,
             "docs_dir": str(self.docs_dir),
             "kb_path": str(self.kb_path),
             "listen": f"{self.host}:{self.port}",

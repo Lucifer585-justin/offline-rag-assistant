@@ -1,0 +1,238 @@
+{
+  "version": 2,
+  "split": "domains",
+  "items": [
+    {
+      "id": "domain-1",
+      "q": "青岚制造2024年研发支出是多少？",
+      "kind": "财报",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "青岚2024.md",
+          "page": 0,
+          "anchor": "92 万元"
+        }
+      ]
+    },
+    {
+      "id": "domain-2",
+      "q": "青岚制造2025年的毛利率是多少？",
+      "kind": "财报",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "青岚2025.md",
+          "page": 0,
+          "anchor": "28%"
+        }
+      ]
+    },
+    {
+      "id": "domain-3",
+      "q": "青岚制造2024年营业收入是多少，青岚制造2025年营业收入是多少？",
+      "kind": "财报",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "青岚2024.md",
+          "page": 0,
+          "anchor": "860 万元"
+        },
+        {
+          "source": "青岚2025.md",
+          "page": 0,
+          "anchor": "1050 万元"
+        }
+      ]
+    },
+    {
+      "id": "domain-4",
+      "q": "青岚制造2024年的毛利率是多少？",
+      "kind": "财报",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-5",
+      "q": "青岚制造2025年毛利率是多少，青岚制造2024年审计报告编号是什么？",
+      "kind": "财报",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-6",
+      "q": "X90网关如何重新加载配置？",
+      "kind": "技术文档",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "网关部署.md",
+          "page": 0,
+          "anchor": "gateway reload"
+        }
+      ]
+    },
+    {
+      "id": "domain-7",
+      "q": "X90网关健康检查路径是什么？",
+      "kind": "技术文档",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "网关监测.md",
+          "page": 0,
+          "anchor": "/healthz"
+        }
+      ]
+    },
+    {
+      "id": "domain-8",
+      "q": "X90网关固件版本是什么，X90故障转移后平均延迟是多少？",
+      "kind": "技术文档",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "网关部署.md",
+          "page": 0,
+          "anchor": "v2.7"
+        },
+        {
+          "source": "网关监测.md",
+          "page": 0,
+          "anchor": "24 毫秒"
+        }
+      ]
+    },
+    {
+      "id": "domain-9",
+      "q": "X900网关固件版本是什么？",
+      "kind": "技术文档",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-10",
+      "q": "X90首次启动监听哪个端口，X90网关采购单价是多少？",
+      "kind": "技术文档",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-11",
+      "q": "澄湖水质研究使用什么方法测定硝酸盐？",
+      "kind": "论文",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "湖泊研究方法.md",
+          "page": 0,
+          "anchor": "离子色谱法"
+        }
+      ]
+    },
+    {
+      "id": "domain-12",
+      "q": "澄湖研究为什么无法代表全年变化？",
+      "kind": "论文",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "湖泊研究结果.md",
+          "page": 0,
+          "anchor": "未采集冬季样本"
+        }
+      ]
+    },
+    {
+      "id": "domain-13",
+      "q": "澄湖研究采集多少份水样，硝酸盐平均回收率是多少？",
+      "kind": "论文",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "湖泊研究方法.md",
+          "page": 0,
+          "anchor": "120 份水样"
+        },
+        {
+          "source": "湖泊研究结果.md",
+          "page": 0,
+          "anchor": "96%"
+        }
+      ]
+    },
+    {
+      "id": "domain-14",
+      "q": "澄湖水质研究通讯作者的邮箱是什么？",
+      "kind": "论文",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-15",
+      "q": "澄湖研究对照样本来自哪里，澄湖研究论文投稿日期是哪天？",
+      "kind": "论文",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-16",
+      "q": "云杉运维合同约定甲方何时付款？",
+      "kind": "合同",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "运维合同.md",
+          "page": 0,
+          "anchor": "十个工作日"
+        }
+      ]
+    },
+    {
+      "id": "domain-17",
+      "q": "云杉运维一级故障多久响应？",
+      "kind": "合同",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "运维附件.md",
+          "page": 0,
+          "anchor": "30 分钟"
+        }
+      ]
+    },
+    {
+      "id": "domain-18",
+      "q": "云杉运维年度服务费用是多少，云杉运维报修邮箱是什么？",
+      "kind": "合同",
+      "expect": "hit",
+      "evidence": [
+        {
+          "source": "运维合同.md",
+          "page": 0,
+          "anchor": "36000 元"
+        },
+        {
+          "source": "运维附件.md",
+          "page": 0,
+          "anchor": "repair@example.org"
+        }
+      ]
+    },
+    {
+      "id": "domain-19",
+      "q": "云杉运维合同签署日期是哪天？",
+      "kind": "合同",
+      "expect": "miss",
+      "evidence": []
+    },
+    {
+      "id": "domain-20",
+      "q": "云杉运维报修邮箱是什么，云杉运维合同编号是多少？",
+      "kind": "合同",
+      "expect": "miss",
+      "evidence": []
+    }
+  ]
+}
