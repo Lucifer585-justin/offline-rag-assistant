@@ -91,7 +91,8 @@ class AnswerReview(unittest.TestCase):
             engine._matrix, engine._error = object(), None
             for text, blocked in [("山桃俗名为红果。", False),
                                   ("山桃俗名为红果。山桃俗名为青果。", True)]:
-                with patch.object(engine, "search", return_value=(hits(text), .9)):
+                with patch.object(engine, "page_text", return_value="前言。" + " " * 5 + text), \
+                     patch.object(engine, "search", return_value=(hits(text), .9)):
                     def post(flag):
                         return app.test_client().post("/api/chat", json={
                             "message":"山桃有哪些俗名？", "review":flag}, buffered=True)

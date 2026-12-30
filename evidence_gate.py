@@ -52,6 +52,7 @@ _FIELDS = (
     ("version", "版本|哪一?版", r"(?:版本|版号|version|v)\s*[:为是]*\s*\d+|[a-z]+\s+\d+\.\d+", "版本号"),
     ("model", "型号", r"型号\s*[:为是]*\s*[a-z0-9-]+|[a-z]{2,}[- ]?\d{2,}[a-z0-9-]*|(?<![a-z0-9])[a-z]-\d{2,}[a-z0-9-]*", "型号"),
     ("duration", "耗时|运行时间|延迟|用时", r"\d\s*(?:[微毫纳]?秒|[munμ]?s\b|分钟|小时)", "时长"),
+    ("power", "额定功率(?:是|为|有)?多少", r"\d\s*(?:千?瓦|k?w(?![a-z]))", "功率及单位"),
     ("ratio", "[一-鿿]{1,4}率(?:是|为|有)?(?:多少|几成)|百分比", r"\d\s*%|百分之[一-鿿\d]+|0\.\d+", "比例"),
 )
 _CONCEPT = re.compile(r"为什么|为何|怎么(?:算|计算|定义|表示)|如何(?:计算|定义|表示)|含义|概念|什么是|定义|公式|作用|格式|区别|原理|怎样(?:计算|求)")
@@ -135,7 +136,9 @@ def _check_one(question, hits):
         if named and not any(v in t for v in named for t in chunks + source_names) and max(h.get("score", 0) for h in hits) < .65:
             return Decision("insufficient", "term_missing", "未发现问题中指定的英文名称")
         for code, ask, value, label in _FIELDS:
-            match = re.search(ask, q)
+            # Keep other rates (including 成功率) in a compound power question.
+            target = q.replace("额定功率", "    ") if code == "ratio" else q
+            match = re.search(ask, target)
             if not match:
                 continue
             if code == "duration" and not re.search("多少|多久|几[秒分时]|多长", q):
@@ -146,6 +149,8 @@ def _check_one(question, hits):
                 metric = match[0].split("率")[0][-1:] + "率"
                 if metric == "利率" and any(h.get("bilingual") for h in hits):
                     subject = subject | {"per annum", "interest"}
+            elif code == "power":
+                metric = "额定功率"
             elif code == "duration":
                 metric = match[0]
             elif code == "fee":

@@ -41,6 +41,7 @@ from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
 from citation_review import annotate, check_citation
+from detail_evidence import DETAILS, check_targets, read_detail
 from answer_review import locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
 from revision_evidence import expand_revision, personal_revision, read_revision
@@ -533,7 +534,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
             if not reading and not gate.blocked and not resolved:
-                reading = read_field(question, hits) or read_fact(question, hits)
+                reading = (read_detail(question, hits, _eng.page_text) or
+                           read_field(question, hits) or read_fact(question, hits))
             if reading and reading.gap:
                 gate = Decision("insufficient", "relation_gap", reading.gap)
             elif reading:
@@ -618,11 +620,12 @@ def create_app(cfg: Config | None = None) -> Flask:
         # Check only finished, standalone model replies. Keep text, NDJSON
         # and the persisted turn in sync by appending inside the same generator.
         audit = None
+        finished = False
         can_check = bool(cfg.evidence_gate and hits and not
                          (direct or parts or need_context or resolved or is_meta))
 
         def generate():
-            nonlocal audit
+            nonlocal audit, finished
             parts: list[str] = []
             req = urllib.request.Request(
                 f"{cfg.ollama_base}/api/chat",
@@ -658,7 +661,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                             for key in ("prompt_eval_count", "eval_count"):
                                 if type(obj.get(key)) is int:
                                     metrics[key] = obj[key]
-                            if can_check and intact and obj.get("done_reason") == "stop":
+                            finished = can_check and intact and obj.get("done_reason") == "stop"
+                            if finished:
                                 try:
                                     audit = check_citation(question, "".join(parts), hits, _eng.page_text)
                                 except Exception:  # a stale or unreadable page must not lose the reply
@@ -701,11 +705,15 @@ def create_app(cfg: Config | None = None) -> Flask:
                 if reading and direct and len(checks) == 1:
                     checks[0]["locations"] = reading.locations
                     checks[0]["relation"] = reading.field
+                    if reading.field in DETAILS:
+                        checks[0].update(detail=True, reason="按所问字段取值，核对原句中的称谓、单位及限定")
                     if reading.field == "修订条件":
                         checks[0]["reason"] = "按原句核对修订时间、适用对象及例外"
                 else:
                     locate(checks, hits)
                     annotate(checks, audit)
+                    if finished:
+                        check_targets(question, checks, hits, _eng.page_text)
                 event = {"checks": checks}
                 if metrics and "[后端错误]" not in answer:
                     event["metrics"] = metrics
