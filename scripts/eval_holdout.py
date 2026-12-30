@@ -44,7 +44,11 @@ def sample(path, split):
     start, count = (0, 3) if split == "dev" else (3, 10)
     if split == "fresh":
         start, count = 100, 20
-    negatives = {"dev": 2, "fresh": 10}.get(split, 5)
+    if split == "unseen":
+        start, count = 180, 20
+    if split == "audit":
+        start, count = 270, 20
+    negatives = {"dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
     docs, items = {}, []
     for i, (body, qs, title) in enumerate(pool[start:start+count], start):
         name = f"cmrc-{i:03}.txt"
@@ -57,7 +61,7 @@ def sample(path, split):
         for qid, q, key in qs:
             items.append((qid, q, name, key))
     # Negative controls use completely withheld articles. Check literal absence too.
-    offset = {"dev":13, "fresh":120}.get(split, 23)
+    offset = {"dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
     for body, qs, _ in pool[offset:offset+40]:
         qid, q, key = qs[0]
         if all(key not in v for v in docs.values()):
@@ -94,17 +98,52 @@ def challenge():
     return docs, [(f"case-{i}",*case) for i,case in enumerate(cases,1)]
 
 
+def scope_controls():
+    """Development controls. Every negative lacks an unambiguous scoped answer."""
+    docs = {
+        "海堤.txt": "青屿高速东段全长31公里，西段全长46公里。青屿高速北段还在规划。",
+        "铁路.txt": "云岚铁路全长218公里，其中南段长76公里。邻近的临江铁路全长93公里。",
+        "隧道.txt": "石门隧道全长8.2公里。石门隧道全长9.1公里。",
+        "沿江.txt": "白河公路，西段长9公里。白河公路全长57公里。",
+        "桥梁.txt": "柳湾大桥计划于明年竣工，用钢约42吨。桥面已完成铺装。",
+        "民俗.txt": "云灯，在岭南地区称彩盏，在海东地区称为风灯。河灯在岭南地区称水灯。",
+        "俗称.txt": "石鼓在江北地区称为雷鼓。石鼓在江北地区又称天鼓。",
+        "石雕.txt": "青石像在湖西地区展出。在岭南地区展出的木雕称为山神。",
+        "采购.txt": "控制器 AT-210 在2023年的采购价格为450元，2024年采购价格为470元。控制器 AT-211 在2024年的采购价格为530元。",
+        "批次.txt": "控制器 MX110 在2024年的售价为790元，采购价格为620元。控制器 MX110 在2025年的售价为860元。",
+        "库存.txt": "控制器 PX210 在2024年的采购价格为690元。控制器 PX210 在2024年的采购价格为710元。",
+    }
+    cases = [
+        ("云岚铁路全长多少公里？", "铁路.txt", "218公里"),
+        ("青屿高速东段全长多少公里？", "海堤.txt", "31公里"),
+        ("白河公路的总长是多少公里？", "沿江.txt", "57公里"),
+        ("云灯在海东地区被称为什么？", "民俗.txt", "风灯"),
+        ("河灯在岭南地区叫什么？", "民俗.txt", "水灯"),
+        ("控制器 AT-211 在2024年的采购价格是多少？", "采购.txt", "530元"),
+        ("控制器 MX110 在2024年的售价是多少？", "批次.txt", "790元"),
+        ("控制器 MX110 在2024年的采购价格是多少？", "批次.txt", "620元"),
+    ]
+    for q in ("青屿高速全长多少公里？", "青屿高速北段全长多少公里？", "石门隧道总长多少公里？",
+              "柳湾大桥全长多少公里？", "云灯在江北地区被称为什么？", "石鼓在江北地区叫什么？",
+              "青石像在岭南地区称为什么？", "河灯在海东地区称为什么？",
+              "控制器 AT-211 在2023年的采购价格是多少？", "控制器 MX110 在2025年的采购价格是多少？",
+              "控制器 PX210 在2024年的采购价格是多少？", "控制器 AT-210 在2023年的售价是多少？"):
+        cases.append((q, None, ""))
+    return docs, [(f"scope-{i}", *case) for i, case in enumerate(cases, 1)]
+
+
 def run(args):
     root = args.root.resolve()
     sys.path[:0] = [str(root), str(root/"scripts")]
     from eval_answers import Config, create_app, ask, score, load_set, EVAL
-    from evidence_eval import corpus_id
+    from evidence_eval import corpus_id, canonical
     from eval_public import materials
     from rag_engine import clean_text
     if args.split == "regression":
         paths = list(materials(args.source))
     else:
-        docs, selection = challenge() if args.split == "challenge" else sample(args.source, args.split)
+        docs, selection = (scope_controls() if args.split == "scope" else
+                           challenge() if args.split == "challenge" else sample(args.source, args.split))
     with tempfile.TemporaryDirectory() as tmp, patch("app.setup_logging"):
         cfg = replace(Config.load(Path(tmp)), model="qwen2.5-coder:7b", embed_model="bge-m3",
                       ollama_base="http://127.0.0.1:11434", top_k=3, rerank=False, bilingual=True,
@@ -187,13 +226,18 @@ def run(args):
                 row.update(timings)
                 r = score(it,row,keys.get(it["id"]),pages)
                 r["refusal"] = row["state"] in {"insufficient","empty"} or row["answer"].strip().rstrip("。.") == "知识库中未找到相关内容"
+                # Keep original labels and exact legacy score for paired replay.
+                if args.split != "regression":
+                    key = canonical(r["expected"]).replace(",", "")
+                    answer = canonical(r["answer"]).replace(",", "").replace("*", "")
+                    r["normalized_ok"] = r["ok"] if r["negative"] else not r["refusal"] and key in answer
                 print(json.dumps(r,ensure_ascii=False),file=f,flush=True)
         print(args.split,len(items),manifest["corpus"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge"])
+    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit"])
     parser.add_argument("source",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--root",type=Path,default=ROOT)

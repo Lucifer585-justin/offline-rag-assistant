@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from scope_evidence import resolve_scope
 from focused_evidence import focus, supported, mentions_subject
 
 
@@ -13,6 +14,8 @@ class Decision:
     state: str
     reason: str
     detail: str = ""
+    scope: str = ""
+    extract: str = ""
 
     @property
     def blocked(self):
@@ -47,13 +50,13 @@ _FIELDS = (
     ("identifier", "序列号|编号|工单号|料号|资产号|批次号|条码", r"(?:序列号|编号|工单号|料号|资产号|批次号|条码|s/n)\s*[:#为是-]*\s*[a-z0-9][a-z0-9_-]*", "明确编号"),
     ("count", "人数|多少人|多少[名位]?(?:学生|同学)|几名|几位同学", r"[零一二三四五六七八九十百千两\d]+\s*[人名位]|人数\s*[:为是]*\s*\d+", "人数"),
     ("version", "版本|哪一?版", r"(?:版本|版号|version|v)\s*[:为是]*\s*\d+|[a-z]+\s+\d+\.\d+", "版本号"),
-    ("model", "型号", r"型号\s*[:为是]*\s*[a-z0-9-]+|[a-z]{2,}[- ]?\d{2,}[a-z0-9-]*", "型号"),
+    ("model", "型号", r"型号\s*[:为是]*\s*[a-z0-9-]+|[a-z]{2,}[- ]?\d{2,}[a-z0-9-]*|(?<![a-z0-9])[a-z]-\d{2,}[a-z0-9-]*", "型号"),
     ("duration", "耗时|运行时间|延迟|用时", r"\d\s*(?:[微毫纳]?秒|[munμ]?s\b|分钟|小时)", "时长"),
     ("ratio", "[一-鿿]{1,4}率(?:是|为|有)?(?:多少|几成)|百分比", r"\d\s*%|百分之[一-鿿\d]+|0\.\d+", "比例"),
 )
 _CONCEPT = re.compile(r"为什么|为何|怎么(?:算|计算|定义|表示)|如何(?:计算|定义|表示)|含义|概念|什么是|定义|公式|作用|格式|区别|原理|怎样(?:计算|求)")
 # Concrete identifiers, e.g. X900, 12400F. Exclude ordinary unit expressions.
-_MODEL = re.compile(r"(?<![a-z0-9])(?:[a-z]{2,}[-_]?\d+[a-z0-9]*|[a-z]\d{2,}[a-z]*|\d{3,}[a-z]+)(?![a-z0-9])")
+_MODEL = re.compile(r"(?<![a-z0-9])(?:[a-z]{2,}[-_]?\d+[a-z0-9]*|[a-z]-?\d{2,}[a-z]*|\d{3,}[a-z]+)(?![a-z0-9])")
 _UNIT = re.compile(r"\d+(?:[kmgt]?i?b|[kmgt]?hz|ms|ns|us|s|[kmgt]|bit|bits)")
 _YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*年")
 _ASK_VALUE = re.compile(r"多少|几[秒分天时人名位]|哪[一款种天里个版条]|什么|何时|多久|谁|请给|列出|提供|给出|告诉我|查询|在哪|求")
@@ -80,6 +83,11 @@ def assess(question, hits, enabled=True):
 
 
 def _check_one(question, hits):
+    scoped = resolve_scope(question, hits)
+    if scoped:
+        if scoped.gap:
+            return Decision("insufficient", "scope_gap", scoped.gap, scoped.kind)
+        return Decision("candidate", "scope_match", scope=scoped.kind, extract=scoped.answer)
     q = normalize(question)
     chunks = [normalize(h["text"]) for h in hits]
     spec = focus(q)

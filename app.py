@@ -493,7 +493,7 @@ def create_app(cfg: Config | None = None) -> Flask:
         messages, hits, meta = build_messages(cfg, history, hits, question, kb_ready=_eng.ready)
         meta["period_labels"] = sum("prompt_text" in h for h in hits)
         gate = assess(question, hits, cfg.evidence_gate)
-        direct, conflict = ("", "") if gate.blocked or is_meta else lookup_cell(question, hits)
+        direct, conflict = ("", "") if gate.blocked or is_meta or gate.scope else lookup_cell(question, hits)
         if conflict and cfg.evidence_gate:
             gate = Decision("insufficient", "ambiguous_cell", conflict)
         meta["bilingual"] = any(h.get("bilingual") for h in hits)
@@ -502,6 +502,9 @@ def create_app(cfg: Config | None = None) -> Flask:
                 re.search('独家|排他|撤销', part) for part in parts)):
             direct = extract_rights(question, hits)
         meta["contract_answer"] = bool(direct and not meta["table_answer"])
+        meta["scope"] = gate.scope
+        if gate.extract:
+            direct = gate.extract
         meta["byline"] = False
         if not direct and not gate.blocked and len(hits) == 1 and hits[0].get("support") == "title":
             author = explicit_author(focus(question), hits[0])
@@ -527,7 +530,7 @@ def create_app(cfg: Config | None = None) -> Flask:
                 "X-Rag": f"miss;best={best:.3f}",
                 "X-Evidence": state,
                 "X-Ctx": json.dumps({"blocked_by": "retrieval_gate" if not hits else "evidence_gate",
-                                     "search_ms": search_ms, "reason": gate.reason, "part_count": meta["part_count"],
+                                     "search_ms": search_ms, "reason": gate.reason, "scope": gate.scope, "part_count": meta["part_count"],
                                      "rerank": rank_trace, "candidates": len(hits)}),
             }
             return with_sid(Response(answer, mimetype="text/plain; charset=utf-8",
