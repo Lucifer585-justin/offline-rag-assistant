@@ -19,6 +19,15 @@ data/db/*.db-wal
 data/db/*.db-shm
 logs/
 *.log
+# 本地数据库 / SQLite 兜底
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+# fetch_textbook.py 的本地缓存
+.cache/
 
 # 用户上传的文档：仓库里只保留 .gitkeep 和示例语料
 data/docs/*
@@ -29,6 +38,10 @@ data/docs/*
 *.gguf
 *.bin
 *.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
 models/
 installer/
 *.exe
