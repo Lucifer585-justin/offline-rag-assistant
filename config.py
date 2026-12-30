@@ -13,7 +13,9 @@ config.py — 全局配置
     OLLAMA_NUM_CTX       上下文窗口        默认 8192
     RESERVE_OUTPUT       输出预留 token    默认 1200
     RAG_TOP_K            检索条数          默认 3
-    RAG_MIN_SCORE        相似度阈值        默认 0.45
+    RAG_MIN_SCORE        相似度阈值        默认 0.55
+    RAG_MIN_MARGIN       最小分差          默认 0.015
+    RAG_BM25_MIN         BM25 绝对门槛     默认 8.0
     CHUNK_SIZE           切块字数          默认 500
     CHUNK_OVERLAP        重叠字数          默认 100
     WEB_HOST/WEB_PORT    Flask 绑定        默认 0.0.0.0:5000

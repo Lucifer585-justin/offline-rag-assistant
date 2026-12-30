@@ -198,9 +198,9 @@ ollama ps                                                             # 100% GPU
 | `OLLAMA_NUM_CTX` | `8192` | 上下文窗口，**与显存强相关** |
 | `RESERVE_OUTPUT` | `1200` | 输出预留 token |
 | `RAG_TOP_K` | `3` | 检索片段数 |
-| `RAG_MIN_SCORE` | `0.45` | 低于此值直接拒答（防幻觉核心） |
+| `RAG_MIN_SCORE` | `0.55` | 低于此值直接拒答（防幻觉核心） |
 | `RAG_MIN_MARGIN` | `0.015` | 多片段分数过于接近时判为噪声 |
-| `RAG_BM25_MIN` | `2.5` | 关键词强命中的绝对门槛，可绕过向量阈值 |
+| `RAG_BM25_MIN` | `8.0` | 关键词强命中的绝对门槛，可绕过向量阈值 |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `100` | 切块粒度 |
 | `WEB_HOST` / `WEB_PORT` | `0.0.0.0` / `5000` | 监听地址 |
 | `MAX_UPLOAD_MB` | `50` | 单文件上限 |
@@ -305,11 +305,11 @@ offline-rag-assistant/
 
 ## Roadmap
 
-- [ ] 混合检索（BM25 + 向量）提升专有名词召回
-- [ ] 会话历史摘要，支持超长对话
-- [ ] 多知识库切换（每门课一个库）
-- [ ] Docker 镜像 + 一键部署脚本
-- [ ] 评测集与自动回归（阈值调优用）
+- [x] 混合检索（BM25 + 向量）
+- [ ] 会话历史摘要
+- [x] 多知识库切换
+- [ ] Docker 镜像（当前只有 Windows 的 `start.bat`）
+- [ ] 评测集与自动回归的 CI 化（评测集、`eval_rag.py`、`tune.py`、`acceptance.py` 已有，自动触发待补）
 
 ---
 
