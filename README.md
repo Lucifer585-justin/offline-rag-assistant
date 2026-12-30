@@ -315,6 +315,6 @@ offline-rag-assistant/
 
 ## License
 
-[MIT](LICENSE) © 2026 YG
+[MIT](LICENSE) · Copyright (c) 2026 Lucifer585-justin
 
 本项目仅做本地部署与教学演示，模型能力与输出内容由所选开源模型决定。
