@@ -3,7 +3,7 @@ import re
 
 import numpy as np
 
-from bm25 import rrf_fuse
+from bm25 import hybrid_ranks, rrf_fuse
 from evidence_gate import normalize, terms
 from neural_rank import DEPTH, rescore
 
@@ -44,14 +44,13 @@ def retrieve_parts(parts, vectors, matrix, rows, bm25, k, threshold, bm_min, fol
         vs = cosine[p]
         bs = np.asarray(bm25.scores(text)) if bm25 else np.zeros_like(vs)
         peak = float(bs.max())
-        semantic = np.argsort(-vs, kind="stable")[:depth].tolist()
-        fused = rrf_fuse([semantic,
-                          np.argsort(-bs, kind="stable")[:depth].tolist() if peak else []])
+        semantic, lexical = hybrid_ranks(vs, bs, depth)
+        fused = rrf_fuse([semantic, lexical])
         keys = terms(normalize(text))
         subject = re.split(r"怎样|如何|是否|为什么|能否|哪|什么|多少|的|又|由|负责|可以|分哪", normalize(text))[0]
         pool = []
         for i, rrf in fused.items():
-            strong = bool(bs[i] >= bm_min and bs[i] >= .6 * peak)
+            strong = bool(bs[i] > 0 and bs[i] >= bm_min and bs[i] >= .6 * peak)
             if vs[i] < threshold and not strong:
                 continue
             if i not in tokens:

@@ -43,7 +43,7 @@ from claim_review import review
 from citation_review import annotate, check_citation
 from name_evidence import missing_subject, name_query, read_name
 from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explanation as count_explanation
-from detail_evidence import DETAILS, check_targets, read_detail
+from detail_evidence import adjacent_evidence, DETAILS, check_targets, read_detail
 from answer_review import locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
 from revision_evidence import expand_revision, personal_revision, read_revision
@@ -510,6 +510,8 @@ def create_app(cfg: Config | None = None) -> Flask:
             hits = []
         elif hits:
             hits = complete_sentences(_eng, with_periods(_eng, hits, question))
+            if cfg.evidence_gate and not resolved:
+                hits = adjacent_evidence(question, hits, _eng.page_text)
         messages, hits, meta = build_messages(cfg, history, hits, question, kb_ready=_eng.ready)
         meta["period_labels"] = sum("prompt_text" in h for h in hits)
         gate = assess(resolved or question, hits, cfg.evidence_gate)
@@ -552,6 +554,11 @@ def create_app(cfg: Config | None = None) -> Flask:
                 reading = read_revision(resolved or question, hits)
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
+            if not reading and gate.reason == "missing_count" and not resolved:
+                population = read_detail(question, hits, _eng.page_text)
+                if population and population.field == "人数" and population.answer:
+                    reading = population
+                    gate = Decision("candidate", "explicit_population")
             if not reading and not gate.blocked and not resolved:
                 reading = (read_count(question, hits, _eng.page_text) or
                            read_detail(question, hits, _eng.page_text) or

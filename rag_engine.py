@@ -34,7 +34,7 @@ from pathlib import Path
 import numpy as np
 
 from name_evidence import candidates as name_candidates, index_names, name_query
-from bm25 import BM25, rrf_fuse
+from bm25 import BM25, hybrid_ranks, rrf_fuse
 from retrieval_plan import retrieve_parts, split_question
 from neural_rank import DEPTH, rescore
 from answer_review import field_query, read_field
@@ -457,8 +457,7 @@ class RAGEngine:
 
         # 两路各取 4 倍候选，融合后再收敛到 top_k
         cand = min(len(vec_scores), max(top_k * 4, 20))
-        v_idx = np.argsort(-vec_scores)[:cand].tolist()
-        b_idx = np.argsort(-bm_scores)[:cand].tolist()
+        v_idx, b_idx = hybrid_ranks(vec_scores, bm_scores, cand)
         fused = rrf_fuse([v_idx, b_idx])
 
         ranked = sorted(fused.items(), key=lambda kv: -kv[1])
@@ -466,15 +465,18 @@ class RAGEngine:
         hits = []
         extras = []
         limit = max(top_k, DEPTH) if use_rank else top_k
-        for pos, (i, fscore) in enumerate(ranked[:limit]):
+        for i, fscore in ranked:
+            pos = len(hits) + len(extras)
+            if pos >= limit:
+                break
             vs = float(vec_scores[i])
             bs = float(bm_scores[i])
             # 双通道放行：语义过阈值 OR 关键词强命中。
             # 关键词判据必须同时满足"绝对分够高"和"是 BM25 里的头名"：
-            #   绝对分（>=1.0）过滤掉"算法""方式"这类到处都有的常见词（IDF 低，得分 < 1）
+            #   绝对分（默认 >=8.0）过滤掉"算法""方式"这类到处都有的常见词（IDF 低，得分 < 1）
             #   相对分（>=60% 最高分）过滤掉一群词都很弱命中的块
             # 典型受益者："BTB 是什么" 向量分只有 0.25，但原文明确写着"转移目标缓冲器 BTB"
-            kw_strong = bs >= self.cfg.bm25_min and bs >= bm_max * 0.6
+            kw_strong = bs > 0 and bs >= self.cfg.bm25_min and bs >= bm_max * 0.6
             if vs < thr and not kw_strong:
                 continue
             row = dict(rows[int(i)])

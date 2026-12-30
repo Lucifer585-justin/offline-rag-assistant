@@ -24,6 +24,8 @@ import math
 import re
 from collections import Counter
 
+import numpy as np
+
 try:                                    # 可选增强
     import jieba
     jieba.setLogLevel(60)               # 关掉 "Building prefix dict" 的输出
@@ -119,6 +121,14 @@ class BM25:
                 denom = f + self.k1 * (1 - self.b + self.b * dl / (self.avg_len or 1))
                 out[i] += self._idf(term) * (f * (self.k1 + 1)) / denom
         return out
+
+
+def hybrid_ranks(vector_scores, keyword_scores, depth):
+    """Only matching documents have a lexical rank. Break lexical ties by cosine."""
+    semantic = np.argsort(-vector_scores, kind="stable")
+    matched = semantic[keyword_scores[semantic] > 0]
+    lexical = matched[np.argsort(-keyword_scores[matched], kind="stable")[:depth]]
+    return semantic[:depth].tolist(), lexical.tolist()
 
 
 def rrf_fuse(rankings: list[list[int]], k: int = 60) -> dict[int, float]:

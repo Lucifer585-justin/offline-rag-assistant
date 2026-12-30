@@ -18,6 +18,7 @@ data/db/*.db
 data/db/*.db-wal
 data/db/*.db-shm
 logs/
+/reports/
 *.log
 # 本地数据库 / SQLite 兜底
 *.db

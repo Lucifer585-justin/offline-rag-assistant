@@ -14,10 +14,16 @@ from claim_review import REF
 _NAME = r"[\u3400-\u9fff\U00020000-\U0002fa1fA-Za-z0-9-]"
 _SUB = rf"(?P<who>{_NAME}{{2,32}}?)的?"
 _ALIAS = re.compile(_SUB + r"(?:有哪些俗名|有什么俗名|(?:俗名|俗称)(?:叫做?|为|是|有)(?:哪些|什么))")
+_POPULATION = re.compile(
+    rf"(?P<who>{_NAME}{{1,26}}?(?:的人|人员|会员|员工|居民|观众|学生|志愿者|人数))"
+    r"(?:大?约)?(?:为|有|是)?多少人")
+_PEOPLE_VALUE = re.compile(
+    r"((?:(?:大?约|近|超过|至少|至多)(?:有|为|是)?|(?:有|为|是)(?:大?约)?)?"
+    r"\d{1,9}(?:\.\d+)?(?:[万亿千百]人?|人))(?:，[^。]{1,140})?。")
 _ITEM = rf"{_NAME}{{1,16}}(?:[（(][雌雄](?:性)?[）)])?"
 _NAMES = re.compile(rf"[，,]?(?:(?:又名|又称){_ITEM}(?:、{_ITEM})*[，,])?"
                     rf"俗(?:名|称)(?:包括|为|是|有)?[：:]?(?P<value>{_ITEM}(?:、{_ITEM})*)"
-                    r"\s*(?:，为[^，。]{1,48})?。")
+                    r"\s*(?:，为[^，。]{1,48}|，是一种[一-鿿]{1,24})?。")
 _FIELDS = "全长|营业收入|净利润|违约金|付款期限|交付期限|保修期|额定功率|额定电压|最大载荷|容量|有效期|截止日期|交付日期"
 _MEASURE = re.compile(_SUB + rf"(?P<field>{_FIELDS})(?:是|为|有)?(?:多少|多长|多久|哪天|哪一天|什么时候)"
                             r"(?P<unit>公里|千米|米|天|日|个月|年|万元|亿元|元|千瓦|瓦|伏|千克|公斤|升)?")
@@ -32,7 +38,7 @@ _CAR = re.compile(rf"(?P<model>{_NAME}{{2,22}}?\d+(?:\.\d+)?)(?P<unit>米?)[（(
                   r"(?:后|后来)?(?:改)?(?:被|由)(?:什么车|哪种车型|哪款车)取代")
 _UNSAFE = re.compile(r"并非|不是|未定|未确定|无效|尚未|不叫|别称|误传|传说|不适用|未知|不详|无记载|没有|误称|可能|传言|据说|疑似|曾经|假设|如果|例外|除外|仅限|但|改为|暂定|预计")
 _CORRECTION = re.compile(r"更正|勘误|作废|修正|无效|有误|错误|辟谣|不实|失实|否认|草案|反例|示例|撤销|上述说法|以下说法|仅供参考|以此为准|不再适用|已调整|已取消|补充条款|另有约定")
-DETAILS = {"俗名", "替代车型", "镇馆之宝", "旗舰产品", "代表作", "主打产品", *_FIELDS.split("|")}
+DETAILS = {"人数", "俗名", "替代车型", "镇馆之宝", "旗舰产品", "代表作", "主打产品", *_FIELDS.split("|")}
 
 
 @dataclass(frozen=True)
@@ -44,12 +50,80 @@ class Query:
 
 def _query(q):
     q = re.sub(r"^请问[，,]?", "", q.strip()).rstrip("？?。")
+    population = _POPULATION.fullmatch(q)
+    if population:
+        return Query(population["who"], "人数")
     car = _CAR.fullmatch(q)
     if car:
         return Query(car["model"] + "米（" + car["code"] + "）", "替代车型")
     m = _ALIAS.fullmatch(q) or _MEASURE.fullmatch(q) or _FEATURE.fullmatch(q)
     if m and not re.search(r"^(?:它|这|那|该|上述)|和|与|以及|或者|分别|是否|什么|哪些", m["who"]):
         return Query(m["who"], m.groupdict().get("field","俗名"), m.groupdict().get("unit","") or "")
+
+
+_RELATION = re.compile(
+    rf"(?:请问[，,]?)?(?P<who>{_NAME}{{2,32}}?)(?P<verb>受到|得到|获得|接受)(?:了)?"
+    rf"(?:哪|什么|谁){_NAME}{{0,10}}?的(?P<relation>[一-鿿]{{2,8}})[？?]?")
+_SCOPE_CHANGE = re.compile(
+    r"改由|另一|其他|另有|转为|变更|改为|取消|作废|更正|误传|曾经|据说|并非|没有|不再|并未|未受|假设|可能|计划|目前|此前|后来|当年|现时"
+    r"|本月|上月|去年|今年|明年|季度|上期|下期|截至|自从|原来|已经停止|否认|并不|从未|无权")
+
+
+def adjacent_evidence(question, hits, page_text):
+    """Verify a single contiguous sentence, without changing retrieval admission."""
+    match = _RELATION.fullmatch(question.strip())
+    if not match or len(hits) != 1:
+        return hits
+    h = hits[0]
+    text, end = h["text"], h.get("char_end")
+    who, verb, relation = match.groups()
+    if (h.get("char_start") != 0 or end != len(text) or "prompt_text" in h
+            or not text.startswith(who + "是") or not text.endswith("。")
+            or "\n" in text or relation in text or _SCOPE_CHANGE.search(text)
+            or _UNSAFE.search(who) or re.search(r"\d+年", who)):
+        return hits
+    try:
+        page = page_text(h["source"], h["page"]) or ""
+    except (OSError, LookupError, sqlite3.Error):
+        return hits
+    if not page.startswith(text) or page.count(relation) != 1 or _CORRECTION.search(page):
+        return hits
+    sentence = re.match(r"[^。\n！？；]{1,239}。", page[end:])
+    if not sentence:
+        return hits
+    line = sentence[0]
+    # An anaphor must name the same category without an intervening named peer.
+    subject = who
+    kind = None
+    if not line.startswith(who):
+        kind = re.search(r"(?:公司|机构|学校|项目|团队|产品|线路|线|馆|站|厂|社)$", who)
+        if not kind or not line.startswith("本" + kind[0]):
+            return hits
+        subject = "本" + kind[0]
+        peer = rf"(?:[0-9]+[A-Za-z]?{kind[0]}|[一-鿿]{{2}}{kind[0]}(?:是|为|在|于|则|也|由|获|受))"
+        if re.search(peer, text[len(who):].replace("本" + kind[0], "")):
+            return hits
+    fact = re.search(rf"{verb}(?:了)?{_NAME}{{2,32}}的{relation}(?=[，,。])", line)
+    if (not fact or line.count(verb) != 1 or _SCOPE_CHANGE.search(line)
+            or (kind and re.search(peer, line[len(subject):fact.start()]))
+            or not re.fullmatch(r"(?:(?:在|因|由于|面临|途经|位于|自)[^。]{1,100}，(?:再加上|加上|同时|并且|也|还)|也|还|同时)?",
+                                line[len(subject):fact.start()])
+            or _UNSAFE.search(line[:fact.end()]) or re.search(r"\d+年|该[一-鿿]|而是|别的", line)):
+        return hits
+    return [dict(h, text=text + line, char_end=end + len(line))]
+
+
+def _alias_tail(tail):
+    """Skip only a complete scientific name. Keep regional/time qualifiers."""
+    match = re.match(r"^(?:（([^（）]{1,80})）|\(([^()]{1,80})\))(?=[，,])", tail)
+    if match:
+        note = unicodedata.normalize("NFKC", match[1] or match[2]).strip()
+        note = re.sub(r"^学名\s*:\s*", "", note)
+        if (note[:1], note[-1:]) in {('"', '"'), ("“", "”")}:
+            note = note[1:-1]
+        if re.fullmatch(r"[A-Z][a-z]{1,24}\s+[a-z]{2,30}(?:\s+[a-z]{2,30})?", note):
+            return tail[match.end():]
+    return tail
 
 
 def _pages(hits, page_text):
@@ -91,12 +165,19 @@ def _match(spec, text, prefix):
         m = re.fullmatch(r"(?:[^，。]{0,14}巴士，(?:取代一辆[^，。]{1,12}巴士，)?该车)?"
                          rf"(?:及后|后来|后)?改?[由被]({_NAME}{{2,24}}?\d+(?:\.\d+)?米（[A-Za-z0-9-]{{2,10}}）)取代。", suffix)
         return m[1] if m else ""
+    if field == "人数":
+        if who not in text or not re.search(r"[\d万亿]|不详|未知|未定|更正|调整", text):
+            return None
+        m = _PEOPLE_VALUE.fullmatch(text[len(who):]) if text.startswith(who) else None
+        if not m or re.search(r"减少|增加|调整|改为|现为|其中仅|实际|另有|更正|修订|原有|仅为|实为|增至|降至|而非", text):
+            return ""
+        return m[1]
     if field == "俗名":
         if not re.search("俗名|俗称",text) or who not in text:
             return None
         if not text.startswith(who):
             return "" if _UNSAFE.search(text) else None
-        m = _NAMES.fullmatch(text[len(who):])
+        m = _NAMES.fullmatch(_alias_tail(text[len(who):]))
         return m["value"] if m else ""
     if field in ("镇馆之宝","代表作","旗舰产品","主打产品"):
         if field not in text:
@@ -188,6 +269,8 @@ def read_detail(question, hits, page_text):
         return Reading(spec.field, gap="相关原句有多处或带有限定，无法唯一确认"+spec.field,
                        locations=tuple(([loc for _,loc in found.values()] + uncertain)[:5]))
     if not found:
+        if spec.field == "人数":
+            return Reading(spec.field, gap="未找到明确对应所问对象的完整人数原句")
         if spec.field == "俗名" and any(re.search("俗称|俗名",h["text"]) for h in hits):
             return Reading(spec.field, gap="未找到同时明确对象和俗名关系的完整原句")
         if spec.field in _FIELDS.split("|") and any(spec.field in h["text"] for h in hits):
@@ -195,7 +278,9 @@ def read_detail(question, hits, page_text):
         return None
     value, loc = next(iter(found.values()))
     label = f"{spec.who}的{spec.field}" if spec.field != "替代车型" else f"{spec.who}后来的替代车型"
-    if spec.field == "全长":
+    if spec.field == "人数":
+        line = spec.who + value
+    elif spec.field == "全长":
         line = f"{spec.who}全长{value}"
     elif spec.field == "镇馆之宝" and "的化石" in question and "化石" in loc["text"]:
         line = f"{label}是{value}的化石"
@@ -212,6 +297,8 @@ def _norm(text):
 
 
 def _retained(spec, value, claim):
+    if spec.field == "人数":
+        return claim == spec.who + value
     if spec.field in _FIELDS.split("|"):
         # A substring would equate 10元 with 110元 or 至少10元 with 10元.
         return value in re.findall(_VALUE,claim)

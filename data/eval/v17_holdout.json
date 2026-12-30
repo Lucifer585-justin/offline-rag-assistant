@@ -1,0 +1,470 @@
+{
+  "split": "holdout17",
+  "source": "CMRC 2018 dev · Cui et al. (EMNLP 2019), Chinese extractive reading comprehension",
+  "url": "https://raw.githubusercontent.com/ymcui/cmrc2018/master/squad-style-data/cmrc2018_dev.json",
+  "license": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ · selected questions and consensus answers, no contexts",
+  "source_sha256": "e9ff74231f05c230c6fa88b84441ee334d97234cbb610991cd94b82db00c7f1f",
+  "documents_indexed": 20,
+  "documents_withheld": 10,
+  "selection": "First paragraph, 250–1000 chars. Sort by SHA256(v17confirm|article ID). Answers unanimous, unique within article, 2–24 characters. Withheld answer absent from indexed text.",
+  "dedup": {
+    "prior_articles": 439,
+    "prior_questions": 732,
+    "method": "Exclude prior article IDs, NFKC casefolded questions without punctuation or spaces, and normalized character 5-gram Jaccard >= 0.30 against prior or selected documents.",
+    "maximum_jaccard": 0.180085
+  },
+  "documents": [
+    {
+      "article": "DEV_1838",
+      "sha256": "eb86d6f5829550b7ad4b522f4ff7216213a1d816bf49e8107f2febce63b2862b",
+      "in_library": true
+    },
+    {
+      "article": "DEV_314",
+      "sha256": "cd38ceccb3414f1cfccc1d397c935c7f76d53439d188324468ee3d456a593200",
+      "in_library": true
+    },
+    {
+      "article": "DEV_1517",
+      "sha256": "2e827be252c3982e58131b51c4661773df07cb41dc7dfb0186da183cb374b008",
+      "in_library": true
+    },
+    {
+      "article": "DEV_368",
+      "sha256": "6c7370f8a1a2824819518e21193fdf4dcae7259a0fd9ecb1a1cca81a2c2ea68a",
+      "in_library": true
+    },
+    {
+      "article": "DEV_475",
+      "sha256": "f92b204d99dd25e98eab95642630c8280a6286e1e1b3cc60c71f9bb164b3a0e8",
+      "in_library": true
+    },
+    {
+      "article": "DEV_89",
+      "sha256": "f45bb0655cb074beeef4fc800f58af2a11ef36c5e67a39881051137363cf433f",
+      "in_library": true
+    },
+    {
+      "article": "DEV_288",
+      "sha256": "58b53ddb762b5e86ae82211b65cad68a97461e65dd94f4beb730545cbe4d84ac",
+      "in_library": true
+    },
+    {
+      "article": "DEV_1085",
+      "sha256": "acb1441d90e609b3717bce752c284b681d08f3c71e9dabb407bd81c733531ccc",
+      "in_library": true
+    },
+    {
+      "article": "DEV_392",
+      "sha256": "8c6192aa3ee94b41f324e742673ccdf47129b6b279bca46a42529f593fd208eb",
+      "in_library": true
+    },
+    {
+      "article": "DEV_1092",
+      "sha256": "30dcc4dd6fb09f7fe9f691d5a83f33e4395a4788454d48a14cd13917f7e36afb",
+      "in_library": true
+    },
+    {
+      "article": "DEV_456",
+      "sha256": "fb26d3af0e0c33d6776d95767a5273adb0d36f1ab384272da190ed6659a4b3d3",
+      "in_library": true
+    },
+    {
+      "article": "DEV_276",
+      "sha256": "d10d2eae670bc204235a9ff572748fc3b1db204f9aea0f710d434793d0cd5cad",
+      "in_library": true
+    },
+    {
+      "article": "DEV_275",
+      "sha256": "7c4c7d78b504d3b4c824a74533ef3d525219c7032178ee3ce3ea12a4492c47fa",
+      "in_library": true
+    },
+    {
+      "article": "DEV_309",
+      "sha256": "2a41d06b24c1058cbe8a81d100d79fd754cfba2579d5a3675b06c310aaffcd78",
+      "in_library": true
+    },
+    {
+      "article": "DEV_351",
+      "sha256": "680e8759198d650054a97eff1919a1579a5f67542a3cc9614feb893f4e34e4ec",
+      "in_library": true
+    },
+    {
+      "article": "DEV_534",
+      "sha256": "2ba8f7b7fdfe611a86a23ca0dd1114936edf61cf498c4b2a9e28491a9b491eb9",
+      "in_library": true
+    },
+    {
+      "article": "DEV_1059",
+      "sha256": "b2910cb19238aba589662b853220b42689683b551ebaff92627e35d666143e9e",
+      "in_library": true
+    },
+    {
+      "article": "DEV_511",
+      "sha256": "996b6c0dda93258aeffeba088f8f7f5a148e5854072e3b6643e99053f4c8b964",
+      "in_library": true
+    },
+    {
+      "article": "DEV_189",
+      "sha256": "5e79aed1e68d4d68d5b3561c60a5c99a37156e4b5408f4133002648613df91eb",
+      "in_library": true
+    },
+    {
+      "article": "DEV_1106",
+      "sha256": "9bef6acbbe24d8ff77cfd350c845c74146e00218a66128ca1205c7c7ae2a81d2",
+      "in_library": true
+    },
+    {
+      "article": "DEV_554",
+      "sha256": "c09e392791424c64b065554fe594cd1ba0eba349dd5e3a9e5121edb9276c0cba",
+      "in_library": false
+    },
+    {
+      "article": "DEV_365",
+      "sha256": "4cbc2c93f658c32bcfa05e49a0cebc3ac797431f4e4c5da324d80e105cf2d4ee",
+      "in_library": false
+    },
+    {
+      "article": "DEV_518",
+      "sha256": "962dfb93f13e705dbbbd54d3996ae9f9c697705ee9480034ecc8aa509738a6dd",
+      "in_library": false
+    },
+    {
+      "article": "DEV_555",
+      "sha256": "2aad181f6941a8ce164083841ae4f22a2af88703fc0172b27ea9b2db09d02881",
+      "in_library": false
+    },
+    {
+      "article": "DEV_8",
+      "sha256": "a4080a85d401b123ce30f3f13e89220bbc62eafbb68139368bd2333fa49c003f",
+      "in_library": false
+    },
+    {
+      "article": "DEV_512",
+      "sha256": "e516544180f9d52d4142b3a14308b028585d86fe51cfa987c3589133c16c40b6",
+      "in_library": false
+    },
+    {
+      "article": "DEV_167",
+      "sha256": "c7c8132d20e4378dba9eb47baf5c566625f7cf4b3dc6475d730a9494d6d28bfe",
+      "in_library": false
+    },
+    {
+      "article": "DEV_1129",
+      "sha256": "2f005dc48c3883b6d31f604dfcf8f055383abf0bb1a5544c3c0e7068cd8da398",
+      "in_library": false
+    },
+    {
+      "article": "DEV_299",
+      "sha256": "34dd37e1796d9743c8b786d0ef8114682afeb516615c0ce571c9fcc9363a32bd",
+      "in_library": false
+    },
+    {
+      "article": "DEV_1010",
+      "sha256": "aedde1ac231cdc1ddf4676b5566cc0a7b2005c855040d6f5c433ae299436822c",
+      "in_library": false
+    }
+  ],
+  "questions": [
+    {
+      "id": "DEV_1838_QUERY_0",
+      "question": "「香港四大才子」是指哪四位？",
+      "answer": "金庸、倪匡、黄霑和蔡澜",
+      "article": "DEV_1838"
+    },
+    {
+      "id": "DEV_1838_QUERY_1",
+      "question": "倪匡、黄霑和蔡澜曾共同主持哪档经典成人清谈节目？",
+      "answer": "《今夜不设防》",
+      "article": "DEV_1838"
+    },
+    {
+      "id": "DEV_314_QUERY_2",
+      "question": "华堡于1957年的售价是多少？",
+      "answer": "0.37美元",
+      "article": "DEV_314"
+    },
+    {
+      "id": "DEV_314_QUERY_3",
+      "question": "1990年代初华堡如何包装？",
+      "answer": "以蜡纸包装",
+      "article": "DEV_314"
+    },
+    {
+      "id": "DEV_1517_QUERY_0",
+      "question": "谁曾鼓舞林双不积极去投稿？",
+      "answer": "张清海",
+      "article": "DEV_1517"
+    },
+    {
+      "id": "DEV_1517_QUERY_1",
+      "question": "林双不在读初级中学时曾以什么为笔名投稿赚零用钱？",
+      "answer": "碧竹",
+      "article": "DEV_1517"
+    },
+    {
+      "id": "DEV_368_QUERY_0",
+      "question": "默哀主要是为了表示什么？",
+      "answer": "哀悼或吊唁",
+      "article": "DEV_368"
+    },
+    {
+      "id": "DEV_368_QUERY_2",
+      "question": "最常见的默哀时间是多久？",
+      "answer": "一分钟",
+      "article": "DEV_368"
+    },
+    {
+      "id": "DEV_475_QUERY_1",
+      "question": "曾志豪在哪一年加入了大宇资讯工作？",
+      "answer": "1997年",
+      "article": "DEV_475"
+    },
+    {
+      "id": "DEV_475_QUERY_3",
+      "question": "曾志豪负责陈依婷演唱的什么游戏的主题曲？",
+      "answer": "《仙剑奇侠传五》",
+      "article": "DEV_475"
+    },
+    {
+      "id": "DEV_89_QUERY_0",
+      "question": "能给我介绍一下什么是BCPL么？",
+      "answer": "一种电脑程式设计语言",
+      "article": "DEV_89"
+    },
+    {
+      "id": "DEV_89_QUERY_1",
+      "question": "BCPL由谁提出来的？",
+      "answer": "马丁·理察德",
+      "article": "DEV_89"
+    },
+    {
+      "id": "DEV_288_QUERY_0",
+      "question": "威尔特郡是什么地方的名誉郡和单一管理区？",
+      "answer": "英国英格兰西南区域",
+      "article": "DEV_288"
+    },
+    {
+      "id": "DEV_288_QUERY_2",
+      "question": "威尔特郡的东北与哪个郡相邻？",
+      "answer": "牛津郡",
+      "article": "DEV_288"
+    },
+    {
+      "id": "DEV_1085_QUERY_0",
+      "question": "《青天衙门》的故事发生在什么时期？",
+      "answer": "清代康熙年间",
+      "article": "DEV_1085"
+    },
+    {
+      "id": "DEV_1085_QUERY_2",
+      "question": "《青天衙门Ⅱ伏魔录》的第四单元叫什么？",
+      "answer": "《花轿奇谋》",
+      "article": "DEV_1085"
+    },
+    {
+      "id": "DEV_392_QUERY_0",
+      "question": "伊维菌素又被称为什么？",
+      "answer": "爱获灭",
+      "article": "DEV_392"
+    },
+    {
+      "id": "DEV_392_QUERY_2",
+      "question": "伊维菌素在哪一年被人发现？",
+      "answer": "1975年",
+      "article": "DEV_392"
+    },
+    {
+      "id": "DEV_1092_QUERY_0",
+      "question": "中国博客第一案指的是哪个案子？",
+      "answer": "「陈堂发诉杭州博客资讯技术有限公司名誉侵权案」",
+      "article": "DEV_1092"
+    },
+    {
+      "id": "DEV_1092_QUERY_1",
+      "question": "中国博客第一案的原告陈堂发是哪个学校的副教授？",
+      "answer": "南京大学",
+      "article": "DEV_1092"
+    },
+    {
+      "id": "DEV_456_QUERY_0",
+      "question": "徐凤月是马来西亚第多少届霹雳九洞州议员？",
+      "answer": "第12届",
+      "article": "DEV_456"
+    },
+    {
+      "id": "DEV_456_QUERY_1",
+      "question": "2009年4月7日徐凤月在哪里举办了记者会？",
+      "answer": "吉隆坡的成功时代广场",
+      "article": "DEV_456"
+    },
+    {
+      "id": "DEV_276_QUERY_1",
+      "question": "民间信仰中认为善行而枉死会获得什么结果？",
+      "answer": "立刻升天或尸解成仙",
+      "article": "DEV_276"
+    },
+    {
+      "id": "DEV_276_QUERY_2",
+      "question": "华人常常为发生意外而过世的人立庙，这种庙宇被称为什么？",
+      "answer": "阴庙",
+      "article": "DEV_276"
+    },
+    {
+      "id": "DEV_275_QUERY_0",
+      "question": "朱翊镠的生母是谁？",
+      "answer": "孝定太后李氏",
+      "article": "DEV_275"
+    },
+    {
+      "id": "DEV_275_QUERY_1",
+      "question": "潞王什么时候娶了顺天府学生员李得时之女做王妃？",
+      "answer": "万历十一年二月",
+      "article": "DEV_275"
+    },
+    {
+      "id": "DEV_309_QUERY_0",
+      "question": "波旁尼克手抄本的作者可能是谁？",
+      "answer": "阿兹特克祭司",
+      "article": "DEV_309"
+    },
+    {
+      "id": "DEV_309_QUERY_2",
+      "question": "波旁尼克手抄本现存多少页？",
+      "answer": "36页",
+      "article": "DEV_309"
+    },
+    {
+      "id": "DEV_351_QUERY_0",
+      "question": "文奴·安历基·米捷图·干沙利斯曾为哪一年葡萄牙举办的欧洲国家杯执法赛事？",
+      "answer": "2004年",
+      "article": "DEV_351"
+    },
+    {
+      "id": "DEV_351_QUERY_1",
+      "question": "米捷图·干沙利斯执法什么比赛时引起了争议？",
+      "answer": "2008年欧洲国家杯外围赛",
+      "article": "DEV_351"
+    },
+    {
+      "id": "DEV_534_QUERY_2",
+      "question": "黄埔港大约是在什么时期形成的？",
+      "answer": "7000～5000年前的中全新世",
+      "article": "DEV_534"
+    },
+    {
+      "id": "DEV_534_QUERY_3",
+      "question": "黄埔港在唐代的时候被称为什么？",
+      "answer": "黄木湾",
+      "article": "DEV_534"
+    },
+    {
+      "id": "DEV_1059_QUERY_0",
+      "question": "广州大学法学院的前身是什么？",
+      "answer": "广州大学政法系",
+      "article": "DEV_1059"
+    },
+    {
+      "id": "DEV_1059_QUERY_1",
+      "question": "该院的现任院长是谁？",
+      "answer": "邓成明",
+      "article": "DEV_1059"
+    },
+    {
+      "id": "DEV_511_QUERY_0",
+      "question": "三元桥站是哪两条线路的换乘站？",
+      "answer": "北京地铁10号线与机场线",
+      "article": "DEV_511"
+    },
+    {
+      "id": "DEV_511_QUERY_4",
+      "question": "三元桥站有几个出入口？",
+      "answer": "六个",
+      "article": "DEV_511"
+    },
+    {
+      "id": "DEV_189_QUERY_0",
+      "question": "和语在日语中被称为什么？",
+      "answer": "大和言叶",
+      "article": "DEV_189"
+    },
+    {
+      "id": "DEV_189_QUERY_2",
+      "question": "相对于和语词，汉语词较多用于什么领域？",
+      "answer": "「理性」领域",
+      "article": "DEV_189"
+    },
+    {
+      "id": "DEV_1106_QUERY_0",
+      "question": "轻艇水球每队中有几名队员？",
+      "answer": "五名",
+      "article": "DEV_1106"
+    },
+    {
+      "id": "DEV_1106_QUERY_1",
+      "question": "轻艇水球的目标是什么？",
+      "answer": "争取在对方的龙门入球",
+      "article": "DEV_1106"
+    },
+    {
+      "id": "DEV_554_QUERY_2",
+      "question": "适合行走香港仔水塘道的中巴巴士有哪几种？",
+      "answer": "佳牌阿拉伯五型和利兰胜利二型",
+      "article": "DEV_554"
+    },
+    {
+      "id": "DEV_365_QUERY_3",
+      "question": "2010年，日月光集团收购了哪家企业来拓展自身的事业版图？",
+      "answer": "环隆电气",
+      "article": "DEV_365"
+    },
+    {
+      "id": "DEV_518_QUERY_4",
+      "question": "新五帆屋顶由什么材料制成？",
+      "answer": "由聚四氟乙烯和玻璃纤维混合制成",
+      "article": "DEV_518"
+    },
+    {
+      "id": "DEV_555_QUERY_1",
+      "question": "日本绿鹦嘴鱼主要分布在什么地方？",
+      "answer": "太平洋区",
+      "article": "DEV_555"
+    },
+    {
+      "id": "DEV_8_QUERY_0",
+      "question": "于乐的职业是什么？",
+      "answer": "足球运动员",
+      "article": "DEV_8"
+    },
+    {
+      "id": "DEV_512_QUERY_0",
+      "question": "呼家楼站是哪两条线路的换乘站？",
+      "answer": "北京地铁10号线和6号线",
+      "article": "DEV_512"
+    },
+    {
+      "id": "DEV_167_QUERY_0",
+      "question": "背斑眶锯雀鲷又称作什么？",
+      "answer": "羽高身雀鲷、真雀鲷",
+      "article": "DEV_167"
+    },
+    {
+      "id": "DEV_1129_QUERY_0",
+      "question": "蟒鳗又被称为什么？",
+      "answer": "血红拟蛇鱼",
+      "article": "DEV_1129"
+    },
+    {
+      "id": "DEV_299_QUERY_1",
+      "question": "1990年，约翰逊率队击败了哪个教练执教的杜克大学，夺得了当年NCAA冠军？",
+      "answer": "迈克·沙舍夫斯基",
+      "article": "DEV_299"
+    },
+    {
+      "id": "DEV_1010_QUERY_0",
+      "question": "达特穆尔是什么地方的地名？",
+      "answer": "英格兰德文郡中部穆尔兰",
+      "article": "DEV_1010"
+    }
+  ]
+}

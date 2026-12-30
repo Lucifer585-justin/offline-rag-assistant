@@ -20,10 +20,39 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+HOLDOUT17_SHA = "2e5e2492930a172de504829e8987ce053d8657f9e7695a32c15568ade69e6412"
+
+
+def frozen_sample(raw):
+    path = ROOT / "data" / "eval" / "v17_holdout.json"
+    manifest = path.read_text("utf8")
+    if digest(manifest.encode()) != HOLDOUT17_SHA:
+        raise ValueError("holdout17 清单已改变")
+    fixed = json.loads(manifest)
+    articles = {d["id"]: d["paragraphs"][0] for d in json.loads(raw)["data"]}
+    docs, items, indexed = {}, [], {}
+    for i, doc in enumerate(fixed["documents"]):
+        key = doc["article"]
+        text = articles[key]["context"]
+        if digest(text.encode()) != doc["sha256"]:
+            raise ValueError("文章指纹不符")
+        if doc["in_library"]:
+            indexed[key] = f"holdout-{i:02}.txt"
+            docs[indexed[key]] = text
+    for row in fixed["questions"]:
+        name = indexed.get(row["article"])
+        if not name and any(row["answer"] in t for t in docs.values()):
+            raise ValueError("负例答案出现在库内")
+        items.append((row["id"], row["question"], name, row["answer"]))
+    return docs, items
+
+
 def sample(path, split):
     raw = path.read_bytes()
     if digest(raw) != SHA:
         raise ValueError("CMRC2018 dev 文件与冻结版本不符")
+    if split == "holdout17":
+        return frozen_sample(raw)
     entries = sorted(json.loads(raw)["data"], key=lambda x: digest(("offline07|" + x["id"]).encode()))
     pool, seen = [], set()
     for entry in entries:
@@ -52,6 +81,8 @@ def sample(path, split):
         start, count = 350, 20
     if split == "efficiency":
         start, count = 450, 20
+    if split == "fresh17":
+        start, count = 470, 20
     if split == "fresh16":
         start, count = 560, 20
     if split == "fresh15":
@@ -68,7 +99,7 @@ def sample(path, split):
         start, count = 140, 20
     if split == "window":
         start, count = 530, 20
-    negatives = {"fresh16": 10, "fresh15": 10, "fresh14": 10, "reserve13": 10, "fresh13": 10, "final12": 10, "conditions": 10, "window": 10, "efficiency": 10, "verify": 10, "dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
+    negatives = {"fresh17": 10, "fresh16": 10, "fresh15": 10, "fresh14": 10, "reserve13": 10, "fresh13": 10, "final12": 10, "conditions": 10, "window": 10, "efficiency": 10, "verify": 10, "dev": 2, "audit": 10, "unseen": 10, "fresh": 10}.get(split, 5)
     docs, items = {}, []
     for i, (body, qs, title) in enumerate(pool[start:start+count], start):
         name = f"cmrc-{i:03}.txt"
@@ -81,7 +112,7 @@ def sample(path, split):
         for qid, q, key in qs:
             items.append((qid, q, name, key))
     # Negative controls use completely withheld articles. Check literal absence too.
-    offset = {"fresh16": 35, "fresh15": 250, "fresh14":70, "reserve13":330, "fresh13":420, "final12":240, "conditions":160, "window":550, "efficiency":490, "verify":390, "dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
+    offset = {"fresh17": 580, "fresh16": 35, "fresh15": 250, "fresh14":70, "reserve13":330, "fresh13":420, "final12":240, "conditions":160, "window":550, "efficiency":490, "verify":390, "dev":13, "audit":300, "unseen":200, "fresh":120}.get(split, 23)
     for body, qs, _ in pool[offset:offset+40]:
         qid, q, key = qs[0]
         if all(key not in v for v in docs.values()):
@@ -308,7 +339,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit","reading","verify","efficiency","window","conditions","versions","final12","fresh13","reserve13","fresh14","fresh15","counts","fresh16","names"])
+    parser.add_argument("split",choices=["dev","holdout","regression","titled","fresh","challenge","scope","unseen","audit","reading","verify","efficiency","window","conditions","versions","final12","fresh13","reserve13","fresh14","fresh15","counts","fresh16","names","fresh17","holdout17"])
     parser.add_argument("source",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--root",type=Path,default=ROOT)
