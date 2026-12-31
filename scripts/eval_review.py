@@ -117,8 +117,8 @@ def live(data):
                       num_ctx=8192, min_score=.55, min_margin=.015, bm25_min=8.)
         app = create_app(cfg)
         engine = app.extensions["engine"]
-        for i, case in enumerate(data["work"]):
-            if case["key"] not in case["documents"][0]:
+        for i, case in enumerate(data["work"] + data.get("context", [])):
+            if i < len(data["work"]) and case["key"] not in case["documents"][0]:
                 raise ValueError("Missing reference in first document")
             for j, t in enumerate(case["documents"]):
                 path = Path(tmp) / f"work-{i}-{j}.txt"
@@ -129,7 +129,8 @@ def live(data):
                 pages[path.name, 0] = engine.page_text(path.name, 0)
                 if pages[path.name, 0] != clean_text(t):
                     raise ValueError("Document changed during indexing")
-            items.append((case["question"], case["key"], f"work-{i}-0.txt"))
+            if i < len(data["work"]):
+                items.append((case["question"], case["key"], f"work-{i}-0.txt"))
         items.extend((q, "", None) for q in data["negative"])
         for i, (q, key, name) in enumerate(items):
             t0 = perf_counter_ns()

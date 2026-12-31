@@ -36,7 +36,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 from config import Config
 from resource_policy import MODES, coalesce, context_plan
-from evidence_gate import Decision, assess
+from evidence_gate import Decision, FEE_FIELDS, assess
 from contract_evidence import extract_rights
 from focused_evidence import explicit_author, focus
 from claim_review import review
@@ -555,11 +555,13 @@ def create_app(cfg: Config | None = None) -> Flask:
                 reading = read_revision(resolved or question, hits)
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
-            if not reading and gate.reason == "missing_count" and not resolved:
-                population = read_detail(question, hits, _eng.page_text)
-                if population and population.field == "人数" and population.answer:
-                    reading = population
-                    gate = Decision("candidate", "explicit_population")
+            if not reading and gate.reason in ("missing_count", "missing_fee") and not resolved:
+                # Only a complete, unique extraction can resolve this particular gap.
+                detail = read_detail(question, hits, _eng.page_text)
+                fields = FEE_FIELDS if gate.reason == "missing_fee" else ("人数",)
+                if detail and detail.field in fields and detail.answer:
+                    reading = detail
+                    gate = Decision("candidate", "explicit_fee" if detail.field in FEE_FIELDS else "explicit_population")
             if not reading and not gate.blocked and not resolved:
                 reading = (read_count(question, hits, _eng.page_text) or
                            read_detail(question, hits, _eng.page_text) or

@@ -10,6 +10,7 @@ import unicodedata
 
 from answer_review import Reading, sentences
 from claim_review import REF
+from evidence_gate import FEE_FIELDS
 
 _NAME = r"[\u3400-\u9fff\U00020000-\U0002fa1fA-Za-z0-9-]"
 _SUB = rf"(?P<who>{_NAME}{{2,32}}?)的?"
@@ -24,15 +25,22 @@ _ITEM = rf"{_NAME}{{1,16}}(?:[（(][雌雄](?:性)?[）)])?"
 _NAMES = re.compile(rf"[，,]?(?:(?:又名|又称){_ITEM}(?:、{_ITEM})*[，,])?"
                     rf"俗(?:名|称)(?:包括|为|是|有)?[：:]?(?P<value>{_ITEM}(?:、{_ITEM})*)"
                     r"\s*(?:，为[^，。]{1,48}|，是一种[一-鿿]{1,24})?。")
-_FIELDS = "全长|营业收入|净利润|违约金|付款期限|交付期限|保修期|额定功率|额定电压|最大载荷|容量|有效期|截止日期|交付日期"
+_FIELDS = "全长|营业收入|净利润|违约金|付款期限|交付期限|保修期|额定功率|额定电压|最大载荷|容量|有效期|截止日期|交付日期|" + "|".join(FEE_FIELDS)
 _MEASURE = re.compile(_SUB + rf"(?P<field>{_FIELDS})(?:是|为|有)?(?:多少|多长|多久|哪天|哪一天|什么时候)"
-                            r"(?P<unit>公里|千米|米|天|日|个月|年|万元|亿元|元|千瓦|瓦|伏|千克|公斤|升)?")
+                            r"(?P<unit>公里|千米|米|天|日|个月|年|万元|亿元|元|千瓦|瓦|伏|千克|公斤|吨|升)?")
 _NUMBER = r"-?\d+(?:\.\d+)?"
-_UNIT = r"亿元|万元|元|千米|公里|米|个工作日|工作日|自然日|天|日|个月|年|千瓦|瓦|伏|千克|公斤|升|%|％"
+_UNIT = r"亿元|万元|元|千米|公里|米|个工作日|工作日|自然日|天|日|个月|年|千瓦|瓦|伏|千克|公斤|吨|升|%|％"
 _VALUE = (rf"(?:\d{{4}}年\d{{1,2}}月\d{{1,2}}日(?:前|起|止)?|"
           rf"(?:大约|约为?|近|至少|至多|不少于|不超过|不低于|不高于|低于|超过|高于)?"
           rf"{_NUMBER}(?:(?:{_UNIT})?[至到~～—-]{_NUMBER})?(?:{_UNIT})(?:左右|以上|以下|以内|之内|内)?)")
 _AMOUNT = re.compile(rf"(?:为|是|[：:])?(?P<value>{_VALUE})。")
+# Strip only neutral document labels for matching. Keep the original quote and offsets.
+_LABEL = re.compile(r"^(?:(?:租赁|采购|服务)?合同(?:摘要|条款|说明)?|"
+                    r"(?:使用|操作|产品|设备|仓储)?(?:说明书?|手册|规程)|"
+                    r"(?:报名|收费|业务)?(?:公告|通知))[：:]\s*")
+_FEE = re.compile(rf"(?:为|是|[：:])?(?P<period>每[年月日次])?(?P<value>{_VALUE})"
+                  r"(?:，(?P<extra>[一-鿿]{1,6}费)另计)?。")
+_RESTRICTION = re.compile(r"仅限|仅适用|除外|例外|另行约定|已变更|调整为|改为|不再|已废止|仅对|仅在|仅供|改成|以[^。\n]{1,32}为准")
 _FEATURE = re.compile(_SUB + r"(?P<field>镇馆之宝|旗舰产品|代表作|主打产品)是(?:什么|哪一件|哪款)(?:动物的化石)?")
 _CAR = re.compile(rf"(?P<model>{_NAME}{{2,22}}?\d+(?:\.\d+)?)(?P<unit>米?)[（(](?P<code>[A-Za-z0-9-]{{2,10}})[）)]"
                   r"(?:后|后来)?(?:改)?(?:被|由)(?:什么车|哪种车型|哪款车)取代")
@@ -200,6 +208,24 @@ def _match(spec, text, prefix):
             return None
         m = re.fullmatch(rf"全路长({_VALUE})(?:、宽{_NUMBER}米(?:，设置双向\d+车道)?)?。",text)
         return _quantity(spec, m[1]) if m else ""
+    if field in FEE_FIELDS or field == "容量":
+        line = _LABEL.sub("", text, count=1)
+        subject = re.escape(who) + "的?" + field
+        match = re.match(subject, line)
+        if not match:
+            # Do not silently ignore a competing qualified or superseded statement.
+            return "" if re.search(subject, line) else None
+        tail = line[match.end():]
+        fee = field in FEE_FIELDS
+        m = (_FEE if fee else _AMOUNT).fullmatch(tail)
+        if not m or (fee and field in (m["extra"] or "")):
+            return ""
+        value = _quantity(spec, m["value"])
+        if not value or len(set(re.findall(_UNIT, value))) != 1:
+            return ""
+        if fee and m["period"]:
+            return m["period"] + value
+        return value
     if not re.match(re.escape(who)+r"的?"+field,text):
         return None
     m = _AMOUNT.fullmatch(re.sub("^"+re.escape(who)+r"的?"+field,"",text))
@@ -214,7 +240,8 @@ def _quantity(spec, value):
         "全长": {"公里","千米","米"}, "营业收入": {"亿元","万元","元"},
         "净利润": {"亿元","万元","元"}, "违约金": {"亿元","万元","元","%","％"},
         "额定功率": {"千瓦","瓦"}, "额定电压": {"伏"}, "最大载荷": {"千克","公斤"},
-        "容量": {"升"},
+        "容量": {"升","吨"},
+        **dict.fromkeys(FEE_FIELDS, {"亿元","万元","元","%","％"}),
     }.get(spec.field, {"天","日","个工作日","工作日","自然日","个月","年"})
     if not units or not set(units) <= allowed or (spec.unit and spec.unit != units[-1]):
         return ""
@@ -253,6 +280,9 @@ def read_detail(question, hits, page_text):
                 r"以(?:签署|正式)(?:文本|文件|原件)为准(?:，(?:验收|付款|交付)日期(?:另行|单独)约定)?。", text):
             date_notes.append(loc)
             continue
+        if ((spec.field in FEE_FIELDS or spec.field == "容量") and
+                (_CORRECTION.search(pages[key]) or _RESTRICTION.search(pages[key]))):
+            value = ""
         if (not value or (before and not before.endswith(("。","！","？","\n")))
                 or _UNSAFE.search(text) or any(_CORRECTION.search(v["text"]) for v in hits
                     if (v["source"],v["page"]) == key)
@@ -273,12 +303,16 @@ def read_detail(question, hits, page_text):
             return Reading(spec.field, gap="未找到明确对应所问对象的完整人数原句")
         if spec.field == "俗名" and any(re.search("俗称|俗名",h["text"]) for h in hits):
             return Reading(spec.field, gap="未找到同时明确对象和俗名关系的完整原句")
-        if spec.field in _FIELDS.split("|") and any(spec.field in h["text"] for h in hits):
+        if spec.field in FEE_FIELDS or spec.field == "容量" or (
+                spec.field in _FIELDS.split("|") and any(spec.field in h["text"] for h in hits)):
             return Reading(spec.field, gap="未找到同时对应对象、期间与所问字段的完整原句")
         return None
     value, loc = next(iter(found.values()))
     label = f"{spec.who}的{spec.field}" if spec.field != "替代车型" else f"{spec.who}后来的替代车型"
-    if spec.field == "人数":
+    if spec.field in FEE_FIELDS or spec.field == "容量":
+        # Preserve the original wording including bounds, billing period and separate charges.
+        line = _LABEL.sub("", loc["text"][:-1], count=1)
+    elif spec.field == "人数":
         line = spec.who + value
     elif spec.field == "全长":
         line = f"{spec.who}全长{value}"
@@ -317,6 +351,10 @@ def check_targets(question, checks, hits, page_text):
     if not checks or not hits:
         return
     spec = _query(re.sub(r"^(?:根据原文|请告诉我|请查一下|根据材料)[，,]?", "", question))
+    # Quantity review compares equivalent bounds (e.g. 至多 and 不超过).
+    # Do not let literal matching pre-empt it for newly supported fields.
+    if spec and spec.field in FEE_FIELDS:
+        spec = None
     pages = None
     for c in checks:
         if c.get("coverage") or c["status"] in ("missing","invalid","insufficient","extracted") or not c["refs"]:
@@ -368,6 +406,8 @@ def check_targets(question, checks, hits, page_text):
                 continue
             if spec:
                 val = _match(spec,loc["text"],_prefix(hits,key,loc["start"]))
+                if val and spec.field == "容量" and ("吨" in val or _LABEL.match(loc["text"])):
+                    continue  # New capacity forms also use semantic quantity review.
                 if val:
                     related.append((loc,_norm(val)))
             if len(term)>=4 and term not in _norm(question) and term in _norm(loc["text"]):

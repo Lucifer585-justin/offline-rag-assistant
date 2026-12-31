@@ -40,8 +40,9 @@ def terms(text):
 
 # A request for a particular value needs both a matching field and a plausible value.
 # Do not apply literal-value tests to conceptual or calculation questions.
+FEE_FIELDS = "佣金|手续费|申请费|电费|服务费|管理费|运费|仲裁费".split("|")
 _FIELDS = (
-    ("fee", "佣金|手续费|申请费|电费|服务费|管理费|运费|仲裁费", r"(?:[$¥€]\s*\d|\d[\d,.]*\s*(?:元|美元|人民币|%|dollars?))", "费用及计量单位"),
+    ("fee", "|".join(FEE_FIELDS), r"(?:[$¥€]\s*\d|\d[\d,.]*\s*(?:元|美元|人民币|%|dollars?))", "费用及计量单位"),
     ("wallet", "比特币.{0,6}地址|加密货币.{0,6}地址", r"(?:bc1[a-z0-9]{25,80}|[13][a-z0-9]{25,34})", "收款地址"),
     ("emission", "碳排放|排放上限", r"\d[\d,.]*\s*(?:吨|kg|tons?|tonnes?|tco2)", "排放数据"),
     ("email", "邮箱|邮件地址|电子邮件|e-?mail", r"[\w.+-]+@[\w.-]+\.[a-z]{2,}", "电子邮箱"),
