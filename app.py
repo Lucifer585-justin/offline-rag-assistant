@@ -45,7 +45,8 @@ from name_evidence import missing_subject, name_query, read_name
 from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explanation as count_explanation
 from precision_review import check_precision
 from detail_evidence import adjacent_evidence, DETAILS, check_targets, read_detail
-from answer_review import locate, read_field, region_reading, scoped_conflict
+from document_revision import document_revision
+from answer_review import Reading, locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
 from revision_evidence import expand_revision, personal_revision, read_revision
 from retrieval_plan import split_question
@@ -555,6 +556,21 @@ def create_app(cfg: Config | None = None) -> Flask:
                 reading = read_revision(resolved or question, hits)
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
+            if not reading and not resolved and (not gate.blocked or gate.reason == "missing_fee"):
+                revision = document_revision(question, hits, _eng)
+                if revision:
+                    reading, spans = revision
+                    if spans is not hits:
+                        # Rebuild citation IDs and context together, or decline the entire pair.
+                        updated, used, details = build_messages(cfg, history, spans, question, kb_ready=_eng.ready)
+                        if len(used) != len(spans):
+                            reading = Reading("文档修订", gap="引用预算不足以同时核对全部条款")
+                        else:
+                            messages, hits = updated, used
+                            meta.update(details)
+                            meta["period_labels"] = 0
+                            if reading.answer:
+                                gate = Decision("candidate", "document_revision")
             if not reading and gate.reason in ("missing_count", "missing_fee") and not resolved:
                 # Only a complete, unique extraction can resolve this particular gap.
                 detail = read_detail(question, hits, _eng.page_text)
@@ -743,6 +759,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                         checks[0].update(detail=True, reason=count_explanation(answer))
                     if reading.field in DETAILS:
                         checks[0].update(detail=True, reason="按所问字段取值，核对原句中的称谓、单位及限定")
+                    if reading.field == "文档修订":
+                        checks[0]["reason"] = "按原页核对对象、字段、单位与修订依据"
                     if reading.field == "修订条件":
                         checks[0]["reason"] = "按原句核对修订时间、适用对象及例外"
                 else:

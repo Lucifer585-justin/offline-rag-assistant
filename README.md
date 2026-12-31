@@ -1,8 +1,52 @@
-# Offline RAG Assistant V1.9
+# Offline RAG Assistant V2.0
 
 面向个人电脑的离线文档问答工具。支持 PDF、Markdown 和纯文本。模型、文档和索引保存在本机。Windows 上可在启动 Ollama 后运行 start-local.cmd，访问 http://127.0.0.1:5030 。默认使用 bge-m3 和 qwen2.5-coder:7b。
 
 ![本地合同问答示例，展示付款次数的计算、引用编号和依据原句](docs/ui.png)
+
+### V2.0 跨页核对原条款和变更条款
+
+合同第 8 页写着服务费 10 万元，第 76 页的补充协议调整为 6 万元。问“海岚项目的服务费是多少？”得到 **6 万元**，问“修订前海岚项目的服务费是多少？”得到 **10 万元**。两次都可以点开 [1] 和 [2]，分别查看原条款和变更条款。判定依据是明确的变更措辞，页码只用于定位。
+
+[跨页核对](document_revision.py)从首轮命中且符合预算的片段确定对象、字段和 PDF 文件，再从[本地索引](rag_engine.py)读取同一文件的原页快照。逐句核对原值、变更值、单位和计费周期，保留上限和约数。遇到相互矛盾的原文、草案、无法确认的适用条件或多次修订时拒答。开启逐句复核可以对照部分冲突原句。补查得到的句子沿用原页坐标，未落在初始片段内的句子相似度记为 0。两条引用须同时放进预算。检索阈值、索引结构和接口格式不变，更新后重启服务并刷新页面即可。
+
+**同机实测**
+
+| 题组及版本 | 首轮页齐全 | 返回原句齐全 | 严格误答 | 总拒答率 | 端到端 p50 毫秒 | 要点 | 引用 | 两项同时通过 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 开发 V1.9 | 6/6 | 1/6 | 0 | 11/12（91.7%） | 89.90 | 1/6 | 1/6 | 1/6 |
+| 开发 V2.0 | 6/6 | 6/6 | 0 | 6/12（50%） | 88.87 | 6/6 | 6/6 | 6/6 |
+| 留出 V1.9 | 8/8 | 2/8 | 0 | 14/16（87.5%） | 96.55 | 2/8 | 2/8 | 2/8 |
+| 留出 V2.0 | 8/8 | 8/8 | 0 | 8/16（50%） | 98.22 | 8/8 | 8/8 | 8/8 |
+| 开发组只留首条 V1.9 | 2/6 | 1/6 | 8 | 3/12（25%） | 91.28 | 1/6 | 1/6 | 1/6 |
+| 开发组只留首条 V2.0 | 2/6 | 6/6 | 0 | 6/12（50%） | 90.82 | 6/6 | 6/6 | 6/6 |
+
+- [自编题集](data/eval/v20_revisions.json)在实现前冻结。开发组和留出组各生成一份 100 页的文本 PDF，各有 100 个索引块。每页包含中性登记文字，少数页另有关键条款。每组一半可答、一半应拒。留出组在开发组和专项测试通过后首次运行，之后只作回归。文件按 UTF-8、LF 计算的 SHA-256 为 `52b2f91c510cf2d88ea72824739b54305c1dd67aeebe8ed08c1bbdb8af19ead8`。
+- 正常检索时，两版逐题返回的候选页和顺序一致。留出组少了 6 次误拒，其中 5 题需要区分修订前后，1 题受同页其他费用变更干扰。两版应拒却答均为 0/8。新版在这组的中位耗时多 1.67 毫秒，单次测量不足以判断性能趋势。
+- **模拟漏检**只在开发组把真实检索结果裁到第一条，保留三个引用位。旧版有 3 题给出过期值，另有 5 道应拒题给出了答案。新版补查后八处误答均消失，总拒答率随之升高。该实验复用了开发题，不能当作正常检索的漏检频率。
+- [评测脚本](scripts/eval_revisions.py)逐题建立新会话，实际导入 PDF、校验每页文字并调用 `/api/chat`。首轮检查全部必引页，返回时检查全部必引原句，引用再核对回答中的编号。要点要求只给目标量值，计入单位、周期和上下限。严格误答统计作答却未命中要点或应拒却答。拒答率和耗时按全组计算，耗时不含建库。使用本机 bge-m3、qwen2.5-coder:7b，K=3，关闭重排，开启逐句核对。新版两组的 14 条正常作答均由规则直接抽取。
+- 另用 [V1.8 和 V1.9 的 40 道题](scripts/eval_fields.py)重测，两版回答逐字一致。两组联合通过分别保持 11/12、12/12，16 道应拒题全拒。“不能”仍按严格标准扣 1 题。回放 V1.8 的 53 条固定回答，检出 23/23，误报 0/30。
+
+**复现**
+
+启动本机 Ollama 并准备上述模型。旧版工作树目录和各输出文件须尚不存在。评测使用临时库，逐题诊断只写入本地报告。
+
+```powershell
+git worktree add --detach ../rag-v19 ee711c5
+New-Item -ItemType Directory -Force reports/v20
+python -X utf8 -B scripts/eval_revisions.py dev reports/v20/base.json --root ../rag-v19
+python -X utf8 -B scripts/eval_revisions.py dev reports/v20/current.json
+python -X utf8 -B scripts/eval_revisions.py dev reports/v20/single-base.json --first-only --root ../rag-v19
+python -X utf8 -B scripts/eval_revisions.py dev reports/v20/single-current.json --first-only
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v20/holdout-base.json --root ../rag-v19
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v20/holdout-current.json
+python -X utf8 -B scripts/eval_fields.py reports/v20/reg19.json --root ../rag-v19
+python -X utf8 -B scripts/eval_fields.py reports/v20/reg20.json
+python scripts/preflight.py --all
+python -m unittest discover -s tests
+```
+
+**已知限制**　样本由同一开发者编写，文字稀疏、句式相近，不能据此推断真实长合同的准确率。仅核对同一文本 PDF 内明确点名的部分中文费用及容量，最多读取 512 页、50 万字符。超过上限或证据不完整时可能拒答。未命中目标、跨文件补充协议、单句跨页断开、复杂生效日期、扫描件和指代不清的例外都可能漏判。结果用于定位和对照原文，实际适用性仍需核实。见[专项测试](tests/test_document_revision.py)。
 
 ### V1.9 从原句核对费用和容量
 

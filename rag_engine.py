@@ -573,6 +573,18 @@ class RAGEngine:
         return hits, best
 
     # ------------------------------------------------------------------ 原文
+    def revision_pages(self, source: str) -> dict[int, str]:
+        """Read one bounded snapshot, including short pages omitted by chunking."""
+        with self._conn() as con:
+            con.execute("BEGIN")
+            count, size = con.execute(
+                "SELECT COUNT(*), SUM(length(text)) FROM pages WHERE source=?", (source,)
+            ).fetchone()
+            if not count or count > 512 or size > 500_000:
+                return {}
+            return dict(con.execute("SELECT page, text FROM pages WHERE source=? ORDER BY page",
+                                    (source,)))
+
     def page_text(self, source: str, page: int) -> str | None:
         """取某文档某页的清洗后原文，供前端做引用高亮。"""
         with self._conn() as con:
