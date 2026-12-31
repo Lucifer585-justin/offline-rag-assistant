@@ -1,8 +1,48 @@
-# Offline RAG Assistant V2.0
+# Offline RAG Assistant V2.1
 
 面向个人电脑的离线文档问答工具。支持 PDF、Markdown 和纯文本。模型、文档和索引保存在本机。Windows 上可在启动 Ollama 后运行 start-local.cmd，访问 http://127.0.0.1:5030 。默认使用 bge-m3 和 qwen2.5-coder:7b。
 
 ![本地合同问答示例，展示付款次数的计算、引用编号和依据原句](docs/ui.png)
+
+### V2.1 密集 PDF 的跨页断句、适用范围和生效日期
+
+“云桥中心的管理费为每月”在第 1 页末尾，“680元。”在第 2 页开头。现在回答 **每月 680 元**，两处原文分别可查。如果第 5 页写服务费 8 万元，第 6 页开头又写“本条仅适用于首次签约的客户。”，直接问费用时会提示核对第 6 页，不把这个价格套给所有客户。
+
+[条款核对](document_revision.py)从首轮命中的对象和字段出发，只在同一 PDF 内补查。页末在“每月”“不超过”等位置断开时，尝试读取紧邻下一页的首句，不拼接断开的数字。对完整条款也检查紧接的限制、作废说明和生效日。每段原文各用一个引用位，放不下就拒答。检索阈值、索引和接口不变，升级后重启服务并刷新页面，无需重建索引。
+
+对写明生效日的变更，可以在问题开头指定日期。丰泽中心的管理费在 2025 年 9 月 30 日是每月 900 元，10 月 1 日生效当天起是每月 820 元。所问时段横跨生效日时，程序会请你缩小范围。连续变更要求指定日期、各次生效日唯一、旧值逐次衔接，再按时间排序核对。连续变更只做了[专项测试](tests/test_dense_revision.py)，未计入下表。
+
+**同机实测**
+
+| 题组及版本 | 首轮原文齐全 | 返回原文齐全 | 严格误答 | 总拒答率 | 端到端 p50 毫秒 | 要点 | 引用 | 两项同时通过 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 开发 V2.0 | 3/7 | 1/7 | 4 | 9/14（64.3%） | 99.03 | 1/7 | 1/7 | 1/7 |
+| 开发 V2.1 | 3/7 | 7/7 | 0 | 7/14（50%） | 96.00 | 7/7 | 7/7 | 7/7 |
+| 留出 V2.0 | 4/8 | 1/8 | 4 | 11/16（68.8%） | 91.60 | 1/8 | 1/8 | 1/8 |
+| 留出 V2.1 | 4/8 | 8/8 | 0 | 8/16（50%） | 95.31 | 8/8 | 8/8 | 8/8 |
+
+- [自编题集](data/eval/v21_dense.json)在实现前冻结，UTF-8、LF 的 SHA-256 为 `5057661723cbcdc67e9587e2fb51096f151fbcc86e15c28fe67e52f39047b3b8`。开发和留出各一份 24 页文本 PDF，分别为 18,878 和 18,875 字符，各 48 个索引块。两组共用排版和重复的登记文字，各半可答。留出组在开发组和专项测试通过后首次运行，此后只作回归。
+- 两版首轮候选页和顺序逐题相同。留出组补查后多答对 7 题，另外 8 道应拒题中，旧版忽略了 3 处次页适用限制或待批说明、1 处次页生效日，新版全部拒答。留出组 p50 增加 3.71 毫秒，开发组下降 3.03 毫秒。一次对照不足以推断性能趋势。
+- [脚本](scripts/eval_revisions.py)实际导入 PDF、逐页校验文字并用新会话调用 `/api/chat`。首轮和返回分别检查候选片段、引用范围是否包含所有必需原文，引用再核对回答编号。要点检查唯一量值、单位、周期和限定词，忽略完整日期和引用编号，日期另行逐题核对。严格误答包括答错量值及应拒却答，本次均属后者。拒答率与耗时按全组计算，不含建库。使用本机 bge-m3、qwen2.5-coder:7b，K=3，关闭重排，开启逐句复核。新版 15 条作答均为规则抽取。
+- 重测 V2.0 的 28 题，联合通过 6/6 和 8/8，14 道应拒题全拒。更早的 [40 题](scripts/eval_fields.py)与 V2.0 回答逐字一致，联合通过 11/12 和 12/12，16 道应拒题全拒，“不能”仍有 1 题严格扣分。另回放 53 条固定回答，检出 23/23，误报 0/30。
+
+**复现**
+
+启动 Ollama 并准备上述模型。旧版目录和输出文件须尚不存在。两版都使用当前评测脚本、隔离临时库，逐题诊断只写入本地报告。
+
+```powershell
+git worktree add --detach ../rag-v20 ae574f9
+New-Item -ItemType Directory -Force reports/v21
+python -X utf8 -B scripts/eval_revisions.py dev reports/v21/base.json --dense --root ../rag-v20
+python -X utf8 -B scripts/eval_revisions.py dev reports/v21/current.json --dense
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v21/holdout-base.json --dense --root ../rag-v20
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v21/holdout-current.json --dense
+python -X utf8 -B scripts/eval_revisions.py dev reports/v21/prior-dev.json
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v21/prior-holdout.json
+python -X utf8 -B scripts/eval_fields.py reports/v21/reg21.json
+```
+
+**已知限制**　样本使用相似句式，结果不能外推到真实合同。仅覆盖部分费用和容量问法，需先命中完整对象和字段。隔着页眉、其他句子或另一个文件的条件可能漏判，同页无关提示也可能导致误拒。补查上限为 512 页、50 万字符，默认最多 3 个引用位。扫描件、跨页表格和复杂适用条件仍需人工核对。
 
 ### V2.0 跨页核对原条款和变更条款
 

@@ -45,7 +45,7 @@ td{vertical-align:top;overflow-wrap:anywhere}tr:hover{background:#f3fafa}
 #detail td:nth-child(3){white-space:nowrap}em{color:#ae391d;font-style:normal}strong{color:#087666}
 select,input{font:inherit;padding:7px;border:1px solid #c3d3df;border-radius:7px;margin:3px 8px 12px 0;max-width:94%}
 @media print{.wrap{overflow:visible}#detail table{min-width:0}tr{break-inside:avoid}}
-</style><body><small>OFFLINE RAG ASSISTANT　 /　 V2.0　 /　 EVIDENCE</small>""",
+</style><body><small>OFFLINE RAG ASSISTANT　 /　 V2.1　 /　 EVIDENCE</small>""",
              f"<h1>证据检索评测 · {escape(data['split'])}</h1>",
              f"<p>{s['questions']} 道题　·　{report['chunks']} 个文本块　·　{escape(st['embed_model'])}　·　Top {k}"
              f"　·　向量阈值 {st['min_score']}　·　区分度 {st['min_margin']}　·　BM25 下限 {st['bm25_min']}</p>",

@@ -556,12 +556,12 @@ def create_app(cfg: Config | None = None) -> Flask:
                 reading = read_revision(resolved or question, hits)
                 if reading and reading.answer and gate.reason == "year_missing":
                     gate = Decision("candidate", "revision_date")
-            if not reading and not resolved and (not gate.blocked or gate.reason == "missing_fee"):
-                revision = document_revision(question, hits, _eng)
+            if not reading and not resolved and (not gate.blocked or gate.reason in ("missing_fee", "year_missing")):
+                revision = document_revision(question, hits, _eng, require_date=gate.reason == "year_missing")
                 if revision:
                     reading, spans = revision
                     if spans is not hits:
-                        # Rebuild citation IDs and context together, or decline the entire pair.
+                        # Rebuild citation IDs and context together, or decline the entire set.
                         updated, used, details = build_messages(cfg, history, spans, question, kb_ready=_eng.ready)
                         if len(used) != len(spans):
                             reading = Reading("文档修订", gap="引用预算不足以同时核对全部条款")
