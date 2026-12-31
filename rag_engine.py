@@ -137,9 +137,11 @@ def split_chunks_spans(text: str, size: int = 500, overlap: int = 100):
             j += 1
             end = units[j][1]
 
-        chunk = text[start:end].strip()
+        raw = text[start:end]
+        chunk = raw.strip()
         if len(chunk) >= 20:
-            out.append((chunk, start, end))
+            left = start + len(raw) - len(raw.lstrip())
+            out.append((chunk, left, left + len(chunk)))
 
         if j >= n - 1:
             break
@@ -207,8 +209,10 @@ class RAGEngine:
             try:
                 with self._conn() as con:
                     rows = con.execute(
-                        "SELECT id, source, page, seq, text, vec, char_start, char_end "
-                        "FROM chunks ORDER BY id").fetchall()
+                        "SELECT c.*, CASE WHEN c.char_end - c.char_start > length(c.text) "
+                        "THEN substr(p.text, c.char_start + 1, c.char_end - c.char_start) END AS original "
+                        "FROM chunks c LEFT JOIN pages p ON p.source=c.source AND p.page=c.page "
+                        "AND c.char_end - c.char_start > length(c.text) ORDER BY c.id").fetchall()
                     meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
 
                 if not rows:
@@ -221,10 +225,17 @@ class RAGEngine:
                 vecs, metas, texts = [], [], []
                 for r in rows:
                     vecs.append(np.frombuffer(r["vec"], dtype=np.float32))
+                    # Older indexes trimmed the chunk but stored the untrimmed slice.
+                    # Repair only an exact whitespace mismatch, in memory.
+                    start, end = r["char_start"], r["char_end"]
+                    raw = r["original"]
+                    if raw and raw.strip() == r["text"] and len(raw) == end - start:
+                        start += len(raw) - len(raw.lstrip())
+                        end = start + len(r["text"])
                     metas.append({
                         "id": r["id"], "source": r["source"], "page": r["page"],
                         "seq": r["seq"], "text": r["text"],
-                        "char_start": r["char_start"], "char_end": r["char_end"],
+                        "char_start": start, "char_end": end,
                     })
                     texts.append(r["text"])
 

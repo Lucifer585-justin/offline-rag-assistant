@@ -1,8 +1,52 @@
-# Offline RAG Assistant V2.1
+# Offline RAG Assistant V2.2
 
 面向个人电脑的离线文档问答工具。支持 PDF、Markdown 和纯文本。模型、文档和索引保存在本机。Windows 上可在启动 Ollama 后运行 start-local.cmd，访问 http://127.0.0.1:5030 。默认使用 bge-m3 和 qwen2.5-coder:7b。
 
 ![本地合同问答示例，展示付款次数的计算、引用编号和依据原句](docs/ui.png)
+
+### V2.2 公开 PDF 中的财报期间与引用定位
+
+问「2024财年全年 Operating income 是多少百万美元？」时，Apple 的报表把两个财年的末三个月和全年金额放在同一行。V2.1 选了季度的 29,591。现在回答 **123,216 百万美元**，同一条引用里可以核对表头和指标行。
+
+- [财报核对](fiscal_evidence.py)在单份 PDF 中查找利润表标题、金额单位、期间和日期，按年份和期间选列。即使首轮未命中，也可以从已索引的页文本补查。要求指标名唯一、四列完整。匹配这类问法但无法确认时拒答。未调整全局检索阈值。
+- [分块定位](rag_engine.py)同步修正了去掉首尾空白后的字符位置。读取旧索引时，仅在去掉空白后与原文完全一致的情况下校正内存中的位置。重启服务并刷新页面即可，无需重建索引。聊天接口保持原样。
+
+**同机实测**
+
+| 题组及版本 | 首轮原文齐全 | 返回原文齐全 | 严格误答 | 总拒答率 | 端到端 p50 毫秒 | 要点 | 引用 | 两项同时通过 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 开发 V2.1 | 4/12 | 4/12 | 3 | 7/17（41.2%） | 508.96 | 7/12 | 4/12 | 4/12 |
+| 开发 V2.2 | 4/12 | 10/12 | 0 | 5/17（29.4%） | 103.48 | 12/12 | 10/12 | 10/12 |
+| 留出 V2.1 | 3/8 | 3/8 | 2 | 9/13（69.2%） | 325.87 | 2/8 | 2/8 | 2/8 |
+| 留出 V2.2 | 3/8 | 8/8 | 1 | 5/13（38.5%） | 105.07 | 7/8 | 7/8 | 7/8 |
+
+[来源和 30 道自编题](data/eval/v22_public.json)在开发前冻结，UTF-8、LF 的 SHA-256 为 `bf33887e4b46b8690cc9f084b7f3fe4273810445f706ebe0f78f84446808b179`。开发组用 Apple 财报、Raspberry Pi 5 简介和 ESP32-C3 手册，留出组用 Amazon 财报与香港财政预算案。逐份导入全文，共 214 页、434 块。每份只选一页出题。出题时看过两组版式，两份财报的问法相似。留出组首次运行在开发组和专项测试之后，今后只作回归。
+
+- 两版都能提取全部 20 道可答题的标注文字。首轮候选页和顺序逐题相同，命中指定页的分别为 7/12、4/8。联合通过的增量全部来自财报，12 道财报金额题由规则直接取值。两组各 5 道应拒题，旧版分别误答 1 道和 0 道，新版全部拒答。返回引用的预览和原文切片不一致共从 5 处降至 0 处，按引用条数计。
+- 留出组仍有 1 次误答。预算案第 32 段写了约 13,000 个职位，两版都返回了相关原文，回答却是“事实 32。”。开发组另有 2 道答案正确，引用了 ESP32-C3 手册第 32、49 页的同义证据，未命中预先指定的第 3 页，保留扣分。
+- [评测脚本](scripts/eval_public_pdf.py)逐题新建会话调用 `/api/chat`，启用逐句复核，关闭重排，K=3，使用本机 bge-m3、qwen2.5-coder:7b 和 PyMuPDF 1.28.2。首轮和返回分别要求指定页的单个片段按顺序含全部标记，返回还检查预览与位置。引用要求回答编号有效且至少一处符合。要点检查财报唯一数值，其他题检查数字命中，含有限的中文数字转换。严格误答计入数值未通过的作答和应拒却答。耗时和拒答率按全组计算，耗时不含建库。规则取值减少了生成调用，单次测量不能推断通用加速比。
+- 重测 V2.1 的 30 道密集 PDF 题，联合通过 7/7、8/8，15 道应拒题全拒。另 40 道旧题联合通过 11/12、12/12，16 道应拒题全拒。与 V2.1 报告相比，70 道回答仅 1 处书名号不同，严格评分仍扣 1 题。
+
+**复现**
+
+先启动 Ollama 并备好上述模型。仅 `fetch` 需要访问发布方网站，原文件不入库。逐份校验 SHA-256 和物理页数，若链接失效或内容更新，需要自行提供与清单哈希一致的同名文件。两版共用当前脚本和相同输入，独立临时建库。旧版目录及报告文件应尚不存在。
+
+```powershell
+git worktree add --detach ../rag-v21 8ee3331
+New-Item -ItemType Directory -Force reports/v22
+python -X utf8 -B scripts/eval_public_pdf.py fetch reports/v22/pdf
+python -X utf8 -B scripts/eval_public_pdf.py dev reports/v22/pdf reports/v22/v21-dev.json --root ../rag-v21
+python -X utf8 -B scripts/eval_public_pdf.py dev reports/v22/pdf reports/v22/v22-dev.json
+python -X utf8 -B scripts/eval_public_pdf.py holdout reports/v22/pdf reports/v22/v21-holdout.json --root ../rag-v21
+python -X utf8 -B scripts/eval_public_pdf.py holdout reports/v22/pdf reports/v22/v22-holdout.json
+python -X utf8 -B scripts/eval_revisions.py dev reports/v22/prior-dev.json --dense
+python -X utf8 -B scripts/eval_revisions.py holdout reports/v22/prior-holdout.json --dense
+python -X utf8 -B scripts/eval_fields.py reports/v22/reg22.json
+```
+
+**已知限制**
+
+专用读取要求中文问句写明年份、期间、英文行名和“多少百万美元”，仅支持两类英文四列文本表头。按美国财报语境把 $ 和 in millions 解释为百万美元，无法可靠区分所有美元符号所代表的币种。限单份 PDF、512 页、50 万字符，目标行末须在当页前 3,500 字符内。未覆盖跨页表格、扫描件、任意语言和多文件比较。[专项测试](tests/test_fiscal_evidence.py)另测了倒序年份、负数、缺列、重复行和旧索引。
 
 ### V2.1 密集 PDF 的跨页断句、适用范围和生效日期
 

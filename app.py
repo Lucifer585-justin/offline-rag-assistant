@@ -46,6 +46,7 @@ from count_evidence import FIELD as COUNT_FIELD, read_count, check_count, explan
 from precision_review import check_precision
 from detail_evidence import adjacent_evidence, DETAILS, check_targets, read_detail
 from document_revision import document_revision
+from fiscal_evidence import fiscal_reading
 from answer_review import Reading, locate, read_field, region_reading, scoped_conflict
 from fact_evidence import read_fact
 from revision_evidence import expand_revision, personal_revision, read_revision
@@ -536,7 +537,23 @@ def create_app(cfg: Config | None = None) -> Flask:
                 direct = f"按文件名和开篇署名，作者是{author} [1]。"
                 meta["byline"] = True
         reading = region_reading(question, hits, direct) if gate.scope == "region" and direct else None
-        if cfg.evidence_gate and not prev_user and not is_meta and missing_subject(question):
+        fiscal = (fiscal_reading(question, _eng) if cfg.evidence_gate and _eng.ready and
+                  not (is_meta or need_context or parts or resolved) else None)
+        if fiscal:
+            reading, spans = fiscal
+            direct = ""
+            if reading.answer:
+                messages, hits, details = build_messages(cfg, history, spans, question)
+                if len(hits) != len(spans) or details["total_tokens"] > cfg.prompt_budget:
+                    reading = Reading(reading.field, gap="引用预算不足以同时展示表头和指标行")
+                else:
+                    meta.update(details)
+                    meta["table_answer"] = True
+                    direct = reading.answer
+                    gate = Decision("candidate", "fiscal_period")
+            if reading.gap:
+                gate = Decision("insufficient", "ambiguous_cell", reading.gap)
+        elif cfg.evidence_gate and not prev_user and not is_meta and missing_subject(question):
             gate = Decision("insufficient", "missing_subject", "需要先说明所指的对象")
             direct = ""
         elif name_spec and hits and not is_meta and not resolved:
@@ -759,6 +776,8 @@ def create_app(cfg: Config | None = None) -> Flask:
                         checks[0].update(detail=True, reason=count_explanation(answer))
                     if reading.field in DETAILS:
                         checks[0].update(detail=True, reason="按所问字段取值，核对原句中的称谓、单位及限定")
+                    if reading.field == "财报期间":
+                        checks[0]["reason"] = "同页核对报表单位、期间表头与完整指标行"
                     if reading.field == "文档修订":
                         checks[0]["reason"] = "按原页核对对象、字段、单位与修订依据"
                     if reading.field == "修订条件":

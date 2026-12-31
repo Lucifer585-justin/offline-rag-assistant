@@ -1,0 +1,232 @@
+{
+  "aapl.pdf": {
+    "split": "dev",
+    "url": "https://www.apple.com/newsroom/pdfs/fy2024-q4/FY24_Q4_Consolidated_Financial_Statements.pdf",
+    "sha256": "af9646018330484238d357f1168ae74194fd768f4ea9921e4b2828c88309320c",
+    "pages": 4,
+    "page": 1,
+    "cases": [
+      [
+        "2024财年全年 Operating income 是多少百万美元？",
+        "123216",
+        "Twelve Months Ended",
+        "2024",
+        "Operating income",
+        "123,216"
+      ],
+      [
+        "2023财年全年 Research and development 是多少百万美元？",
+        "29915",
+        "Twelve Months Ended",
+        "2023",
+        "Research and development",
+        "29,915"
+      ],
+      [
+        "2024财年全年 Gross margin 的金额是多少百万美元？",
+        "180683",
+        "Twelve Months Ended",
+        "2024",
+        "Gross margin",
+        "180,683"
+      ],
+      [
+        "2023财年末三个月的 Total operating expenses 是多少百万美元？",
+        "13458",
+        "Three Months Ended",
+        "2023",
+        "Total operating expenses",
+        "13,458"
+      ],
+      [
+        "2024财年末三个月的 Net income 是多少百万美元？",
+        "14736",
+        "Three Months Ended",
+        "2024",
+        "Net income",
+        "14,736"
+      ],
+      [
+        "2023财年全年 Total cost of sales 是多少百万美元？",
+        "214137",
+        "Twelve Months Ended",
+        "2023",
+        "Total cost of sales",
+        "214,137"
+      ],
+      [
+        "2022财年全年 Operating income 是多少百万美元？",
+        null
+      ],
+      [
+        "2024财年全年 Robotics revenue 是多少百万美元？",
+        null
+      ],
+      [
+        "2024财年上半年的 Gross margin 是多少百万美元？",
+        null
+      ]
+    ]
+  },
+  "pi.pdf": {
+    "split": "dev",
+    "url": "https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-10-raspberry-pi-5-product-brief.pdf",
+    "sha256": "f1ca525452e6fa4e9592a6705e41fb811bf12709d0605fd7cc2099c1b25534f3",
+    "pages": 7,
+    "page": 3,
+    "cases": [
+      [
+        "Raspberry Pi 5 的 8GB 版本标价是多少美元？",
+        "175",
+        "List price",
+        "8GB",
+        "$175"
+      ],
+      [
+        "Raspberry Pi 5 的 Ground Benign MTBF 是多少小时？",
+        "93800",
+        "MTBF",
+        "Ground Benign",
+        "93800 hours"
+      ],
+      [
+        "Raspberry Pi 5 的共享 L3 缓存是多少 MB？",
+        "2",
+        "2MB",
+        "shared L3 cache"
+      ],
+      [
+        "Raspberry Pi 5 的 32GB 版本标价是多少美元？",
+        null
+      ]
+    ]
+  },
+  "esp.pdf": {
+    "split": "dev",
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_cn.pdf",
+    "sha256": "326d1fca5f7c6c8643a011c8a7ff84faa2eccd2c6986b905888914e2338af207",
+    "pages": 73,
+    "page": 3,
+    "cases": [
+      [
+        "ESP32-C3 的 CPU 最高时钟频率是多少 MHz？",
+        "160",
+        "时钟频率",
+        "最高160 MHz"
+      ],
+      [
+        "ESP32-C3 的 GDMA 有几个接收通道？",
+        "3",
+        "GDMA",
+        "3 个接收通道"
+      ],
+      [
+        "ESP32-C3 有几个虚拟 Wi-Fi 接口？",
+        "4",
+        "4 个虚拟Wi-Fi 接口"
+      ],
+      [
+        "ESP32-C3 的 6 GHz Wi-Fi 最高数据速率是多少 Mbps？",
+        null
+      ]
+    ]
+  },
+  "amzn.pdf": {
+    "split": "holdout",
+    "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2024/q4/AMZN-Q4-2024-Earnings-Release.pdf",
+    "sha256": "0435f36d49cc40373c1ec7d6a8aa77abf83f90f7774b477d69f28b3859e7fe72",
+    "pages": 13,
+    "page": 6,
+    "cases": [
+      [
+        "2023财年全年 Operating income 是多少百万美元？",
+        "36852",
+        "Twelve Months Ended",
+        "2023",
+        "Operating income",
+        "36,852"
+      ],
+      [
+        "2024财年全年 Fulfillment 是多少百万美元？",
+        "98505",
+        "Twelve Months Ended",
+        "2024",
+        "Fulfillment",
+        "98,505"
+      ],
+      [
+        "2023财年全年 Net service sales 是多少百万美元？",
+        "318898",
+        "Twelve Months Ended",
+        "2023",
+        "Net service sales",
+        "318,898"
+      ],
+      [
+        "2024财年末三个月的 Total operating expenses 是多少百万美元？",
+        "166589",
+        "Three Months Ended",
+        "2024",
+        "Total operating expenses",
+        "166,589"
+      ],
+      [
+        "2023财年末三个月的 Interest income 是多少百万美元？",
+        "901",
+        "Three Months Ended",
+        "2023",
+        "Interest income",
+        "901"
+      ],
+      [
+        "2024财年全年 Sales and marketing 是多少百万美元？",
+        "43907",
+        "Twelve Months Ended",
+        "2024",
+        "Sales and marketing",
+        "43,907"
+      ],
+      [
+        "2021财年全年 Fulfillment 是多少百万美元？",
+        null
+      ],
+      [
+        "2024财年全年 Drone revenue 是多少百万美元？",
+        null
+      ],
+      [
+        "2024财年上半年的 Interest income 是多少百万美元？",
+        null
+      ]
+    ]
+  },
+  "hk.pdf": {
+    "split": "holdout",
+    "url": "https://www.budget.gov.hk/2024/chi/pdf/c_budget_speech_2024-25.pdf",
+    "sha256": "5868a3a24184ae81cb6e129f0b09b9ca5392ee913e1a844c736a3291ae367ddd",
+    "pages": 117,
+    "page": 13,
+    "cases": [
+      [
+        "第32段的重點企業預計未來數年合共創造約多少個職位？",
+        "13000",
+        "重點企業",
+        "創造約一萬三千個職位"
+      ],
+      [
+        "第32段的重點企業預計合共為香港帶來超過多少億元的投資？",
+        "400",
+        "重點企業",
+        "超過四百億元的投資"
+      ],
+      [
+        "第35段的國際主權基金圓桌會議預定在哪月哪日舉行？",
+        null
+      ],
+      [
+        "第32段的重點企業預計創造多少個海外職位？",
+        null
+      ]
+    ]
+  }
+}
